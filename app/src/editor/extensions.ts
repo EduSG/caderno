@@ -3,10 +3,8 @@ import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
-import { common, createLowlight } from 'lowlight';
+import { lowlight } from '../lib/highlight';
 import { WikiLink } from './wikilink';
-
-const lowlight = createLowlight(common);
 
 export const textExtensions = () => [
   StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),

@@ -1,9 +1,7 @@
 // Bloco de código dentro do Excalidraw: o código vira uma imagem com realce e o
 // texto original vai junto no elemento (customData), para poder editar depois.
 // É PNG, não SVG: no tema escuro o Excalidraw inverte as cores de imagens SVG.
-import { common, createLowlight } from 'lowlight';
-
-const lowlight = createLowlight(common);
+import { lowlight } from '../lib/highlight';
 
 export const LANGUAGES = ['plaintext', ...lowlight.listLanguages().filter((l) => l !== 'plaintext').sort()];
 export const MAX_LINES = 200;
@@ -29,6 +27,7 @@ const COLORS: Record<string, string> = {
   number: '#cf8e80', symbol: '#cf8e80', bullet: '#cf8e80', deletion: '#d9746a',
   title: '#8fb0d3', section: '#8fb0d3', name: '#8fb0d3',
   type: '#7fbab5', built_in: '#7fbab5', attr: '#7fbab5', attribute: '#7fbab5',
+  operator: '#c9a27e', punctuation: '#8b8f94',
 };
 
 /** Divide o código em linhas de trechos coloridos. */

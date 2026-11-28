@@ -46,7 +46,7 @@
   --danger-bg: #2a1c19;
   --heat-0: #1c1e20;
   --code-bg: #0b0c0d;
-  --c-comment: #6a6e73; --c-keyword: #d9a05b; --c-string: #98b682; --c-number: #cf8e80; --c-title: #8fb0d3; --c-type: #7fbab5;
+  --c-comment: #6a6e73; --c-keyword: #d9a05b; --c-string: #98b682; --c-number: #cf8e80; --c-title: #8fb0d3; --c-type: #7fbab5; --c-operator: #c9a27e; --c-punct: #8b8f94;
   color-scheme: dark;
 }
 :root[data-theme='light'] {
@@ -74,7 +74,7 @@
   --danger-bg: #fbe9e5;
   --heat-0: #ebe8e1;
   --code-bg: #f3f1ec;
-  --c-comment: #8a877f; --c-keyword: #a3530a; --c-string: #3f7a2c; --c-number: #b0412f; --c-title: #2c5c9a; --c-type: #1d7472;
+  --c-comment: #8a877f; --c-keyword: #a3530a; --c-string: #3f7a2c; --c-number: #b0412f; --c-title: #2c5c9a; --c-type: #1d7472; --c-operator: #8a5a2b; --c-punct: #7a766d;
   color-scheme: light;
 }
 /* creme: papel quente, tinta marrom. Código sobre papel um tom mais escuro, com cores de
@@ -103,8 +103,8 @@
   --backdrop: rgb(48 36 18 / 0.3);
   --danger-bg: #f6e1d6;
   --heat-0: #e8dcc3;
-  --code-bg: #ece1c8;
-  --c-comment: #76664a; --c-keyword: #a3401a; --c-string: #4c6a14; --c-number: #96366a; --c-title: #2a5a86; --c-type: #1f655d;
+  --code-bg: #f0e6cf;
+  --c-comment: #7a6646; --c-keyword: #b5340a; --c-string: #336d08; --c-number: #b0247e; --c-title: #1a5cb0; --c-type: #006c60; --c-operator: #a14f00; --c-punct: #7d6c50;
   color-scheme: light;
 }
 /* alto contraste: texto e bordas mais fortes, sem trocar a identidade */
