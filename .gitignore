@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+app/public/excalidraw/
+app/src-tauri/target/
+app/src-tauri/gen/
+packaging/arch/pkg/
+packaging/arch/src/
+*.pkg.tar.*

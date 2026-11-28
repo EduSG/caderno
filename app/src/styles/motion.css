@@ -1,0 +1,57 @@
+/* ---------- movimento ----------
+   Curto e com desaceleração: confirma a ação sem atrasar. Tudo some com
+   "reduzir animações" (Ajustes) ou com a preferência do sistema. */
+
+@keyframes enter-up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes enter-fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes pulse { 50% { opacity: 0.55; } }
+@keyframes draw-line { from { transform: scaleX(0); } }
+
+/* troca de tela */
+.route { display: flex; flex-direction: column; flex: 1; min-height: 0; animation: enter-up var(--slow) var(--ease-out); }
+
+/* interações */
+.btn, .segmented button, .chip, aside nav a, .recent a, .tree-row, .block-tools button, .adders button,
+.search-button, .timer, .brand button, .tag, .grade, .board article, .kanban-card, .metric.link, a.row,
+.palette-list button, .menu button, .history-list button, .swatches button, .cal-event, .tree-caret svg {
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease),
+    box-shadow var(--med) var(--ease), transform var(--med) var(--ease-out), opacity var(--fast) var(--ease);
+}
+.btn:active, .chip:active, .grade:active, .swatches button:active { transform: scale(0.97); }
+.btn.primary:hover { box-shadow: 0 0 0 3px var(--accent-soft); }
+aside nav a.active { box-shadow: inset 2px 0 var(--accent); }
+.tree-caret[aria-expanded='true'] svg { transform: rotate(0deg); }
+
+/* camadas flutuantes */
+.dialog[open] { animation: dialog-in var(--med) var(--ease-out); }
+.dialog[open]::backdrop { animation: enter-fade var(--med) var(--ease); }
+.menu, .bubble { animation: pop var(--fast) var(--ease-out); transform-origin: top left; }
+.toast { animation: toast-in var(--med) var(--ease-out); }
+.block-tools { transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); transform: translateY(2px); }
+.block:hover > .block-tools, .block-tools:focus-within { transform: none; }
+.banner { animation: enter-fade var(--med) var(--ease); }
+
+/* conteúdo que chega */
+.panel, .metric, .kanban-col, .settings section { animation: enter-up var(--slow) var(--ease-out) backwards; }
+.metric:nth-child(2), .kanban-col:nth-child(2) { animation-delay: 30ms; }
+.metric:nth-child(3), .kanban-col:nth-child(3) { animation-delay: 60ms; }
+.metric:nth-child(4), .kanban-col:nth-child(4) { animation-delay: 90ms; }
+.kanban-col:nth-child(5) { animation-delay: 120ms; }
+.progress span { transition: width var(--slow) var(--ease-out); }
+.heatmap i { transition: background-color var(--med) var(--ease); }
+.timer:not(.idle) strong { font-variant-numeric: tabular-nums; }
+.save-saving { animation: pulse 1s ease-in-out infinite; }
+
+/* blocos da página se acomodam ao arrastar */
+.canvas.dragging .block:not(.is-dragging) { transition: top var(--med) var(--ease-out), left var(--med) var(--ease-out), width var(--med) var(--ease-out); }
+
+/* troca de tema: as cores deslizam em vez de piscar */
+.theme-switching, .theme-switching * { transition: background-color var(--med) var(--ease), border-color var(--med) var(--ease), color var(--med) var(--ease) !important; }
+
+:root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
