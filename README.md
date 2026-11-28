@@ -7,11 +7,17 @@
 **Um caderno de estudos em que a página aceita qualquer arrumação.**<br>
 Texto, código e desenhos do Excalidraw lado a lado, com revisão espaçada, agenda e quadro de tarefas no mesmo app.
 
-[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white)](#arch-linux)
+[![Baixar](https://img.shields.io/github/v/release/EduSG/caderno?style=flat-square&label=baixar&color=e0a43b)](https://github.com/EduSG/caderno/releases/latest)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?style=flat-square&logo=ubuntu&logoColor=white)](#ubuntu-e-debian)
 [![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](#windows)
+[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white)](#arch-linux)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Excalidraw](https://img.shields.io/badge/Excalidraw-0.18-6965DB?style=flat-square)](https://excalidraw.com)
+
+<br>
+
+<a href="https://github.com/EduSG/caderno/releases/latest"><b>Baixar para Windows, Ubuntu ou Linux →</b></a>
 
 </div>
 
@@ -107,7 +113,39 @@ claude mcp add --scope user --transport http caderno http://127.0.0.1:3041/mcp
 
 Tema claro e escuro, seis cores de destaque, alto contraste e opção de reduzir animações. No desktop, a janela tem barra de título própria com os botões à direita.
 
-## Instalar
+## Baixar e instalar
+
+Os instaladores ficam na [página de releases](https://github.com/EduSG/caderno/releases/latest).
+
+| Sistema | Arquivo | Como instalar |
+|---|---|---|
+| Windows 10 e 11 | `Caderno_<versão>_x64-setup.exe` | dê dois cliques; instala só para o seu usuário, sem pedir administrador |
+| Windows (empresas) | `Caderno_<versão>_x64_en-US.msi` | dois cliques, ou implantação por GPO/Intune |
+| Ubuntu 22.04+, Debian 12+, Mint | `Caderno_<versão>_amd64.deb` | `sudo apt install ./Caderno_*_amd64.deb` |
+| Outras distros | `Caderno_<versão>_amd64.AppImage` | `chmod +x Caderno_*.AppImage` e abra |
+| Arch Linux | código-fonte | veja abaixo |
+
+### Windows
+
+Baixe o **`.exe`** se estiver em dúvida: é o instalador comum, em português, e não pede senha de
+administrador. O **`.msi`** serve para instalar em vários computadores de uma vez (GPO, Intune, SCCM).
+
+O app usa o WebView2, que já vem no Windows 11. No Windows 10, o instalador `.exe` baixa o WebView2 se faltar.
+
+> [!NOTE]
+> Os instaladores ainda não são assinados. Na primeira vez, o Windows pode mostrar **"O Windows protegeu o computador"**:
+> clique em **Mais informações → Executar assim mesmo**.
+
+### Ubuntu e Debian
+
+```sh
+sudo apt install ./Caderno_*_amd64.deb
+```
+
+O `apt` instala junto as dependências (`libwebkit2gtk-4.1-0` e `libgtk-3-0`). O Caderno aparece no menu de aplicativos.
+Para remover: `sudo apt remove caderno`.
+
+O **AppImage** roda sem instalar, em praticamente qualquer distro recente: `chmod +x` e dois cliques.
 
 ### Arch Linux
 
@@ -119,17 +157,17 @@ makepkg -si
 
 Precisa de `cargo`, Go 1.26, Node 22 e pnpm no PATH.
 
-### Windows
+### Gerar os instaladores
 
-Gere o instalador pelo GitHub Actions (**Actions → instalador windows → Run workflow**) ou numa máquina Windows com Node 22, pnpm, Go 1.26, Rust e as Build Tools da Microsoft:
+Cada tag `v*` roda o workflow [`instaladores`](.github/workflows/release.yml), que gera o `.deb`, o
+`.AppImage`, o `.exe` e o `.msi` e publica a release. Para gerar à mão:
 
 ```sh
 cd app
 pnpm install
-pnpm tauri build --bundles nsis
+pnpm tauri build --bundles deb,appimage   # Linux
+pnpm tauri build --bundles nsis,msi       # Windows (Node, pnpm, Go, Rust e Build Tools da Microsoft)
 ```
-
-O instalador fica em `app/src-tauri/target/release/bundle/nsis/`.
 
 ## Desenvolver
 
@@ -152,7 +190,7 @@ O Tauri está travado em versões que compilam com Rust 1.89 (`app/src-tauri/Car
 | `app/src-tauri/` | app desktop (Tauri 2, Rust), inicia o servidor local |
 | `server/` | servidor local (Go, SQLite), embutido no app |
 | `packaging/arch/` | PKGBUILD |
-| `.github/workflows/` | instalador do Windows |
+| `.github/workflows/` | instaladores e releases |
 | `docs/telas/` | capturas deste README |
 
 ## Licença

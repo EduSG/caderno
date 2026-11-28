@@ -32,8 +32,9 @@
     "active": true,
     "targets": [
       "deb",
-      "rpm",
-      "nsis"
+      "appimage",
+      "nsis",
+      "msi"
     ],
     "icon": [
       "icons/32x32.png",
@@ -44,6 +45,17 @@
     ],
     "externalBin": [
       "binaries/caderno-server"
-    ]
+    ],
+    "category": "Education",
+    "shortDescription": "Caderno de estudos com página livre, Excalidraw e revisão espaçada",
+    "longDescription": "Páginas de layout livre com texto, código e desenhos do Excalidraw lado a lado, revisão espaçada (FSRS), agenda, quadro de tarefas e acompanhamento do tempo de estudo.",
+    "windows": {
+      "nsis": {
+        "languages": [
+          "PortugueseBR"
+        ],
+        "installMode": "currentUser"
+      }
+    }
   }
 }
