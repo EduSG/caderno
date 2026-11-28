@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { api, isDesktop, session, setUnauthorizedHandler } from './api/client';
+import { startLocalServer } from './lib/desktop';
+import { logError } from './lib/errlog';
 import { queryClient } from './api/queries';
 import { Agenda } from './screens/Agenda';
 import { Cards } from './screens/Cards';
@@ -30,17 +32,27 @@ export function App() {
   useEffect(() => {
     setUnauthorizedHandler(() => setAuth('out'));
     if (isDesktop && !session.server) return setAuth('out');
-    api.get<{ authRequired?: boolean }>('/auth/status').then(
-      (s) => setAuth(!s.authRequired || session.token ? 'in' : 'out'),
-      () => setAuth('out'),
-    );
+    // modo local: o servidor embutido sobe junto com o app a cada abertura
+    const ready = session.local ? startLocalServer() : Promise.resolve('');
+    ready
+      .then(() => api.get<{ authRequired?: boolean }>('/auth/status'))
+      .then(
+        (s) => setAuth(!s.authRequired || session.token ? 'in' : 'out'),
+        (e) => {
+          if (session.local) logError({ kind: 'app', message: 'servidor local: ' + String((e as Error)?.message ?? e) });
+          setAuth('out');
+        },
+      );
   }, []);
 
   async function disconnect() {
     // encerra a sessão no servidor; sem rede, sai mesmo assim
     await api.post('/auth/logout').catch(() => {});
     session.token = '';
-    if (isDesktop) session.server = '';
+    if (isDesktop) {
+      session.server = '';
+      session.local = false;
+    }
     queryClient.clear();
     setAuth('out');
   }

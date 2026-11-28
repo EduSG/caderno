@@ -1,13 +1,14 @@
 # Compila a partir desta pasta de código: cd packaging/arch && makepkg -si
 pkgname=caderno
-pkgver=0.5.1
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="Caderno de estudos com página livre, Excalidraw e revisão espaçada"
 arch=('x86_64')
 license=('custom')
 depends=('webkit2gtk-4.1' 'gtk3')
 # também precisa de Node e pnpm no PATH (pacman, nvm ou corepack)
-makedepends=('cargo')
+# go compila o servidor que vem junto (modo "usar neste computador")
+makedepends=('cargo' 'go')
 options=('!lto' '!debug')
 
 build() {
@@ -19,6 +20,7 @@ build() {
 package() {
   local app="$startdir/../../app"
   install -Dm755 "$app/src-tauri/target/release/caderno" "$pkgdir/usr/bin/caderno"
+  install -Dm755 "$app/src-tauri/target/release/caderno-server" "$pkgdir/usr/bin/caderno-server"
   install -Dm644 "$app/public/icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/caderno.svg"
   install -Dm644 "$startdir/caderno.desktop" "$pkgdir/usr/share/applications/caderno.desktop"
 }

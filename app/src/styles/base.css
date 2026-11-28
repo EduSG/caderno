@@ -267,3 +267,16 @@ mark { background: transparent; color: var(--accent); }
 :root[data-desktop] .drawing.fullscreen { border-top-left-radius: 0; border-top-right-radius: 0; }
 :root[data-maximized] { --window-radius: 0px; }
 :root[data-maximized] .frame { box-shadow: none; }
+
+/* escolha do desktop: usar neste computador ou conectar a um servidor */
+.connect-choice { width: 340px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.connect-choice h1 { margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.connect-choice .error { margin: 0; }
+.choice { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--raised); color: var(--text); cursor: pointer; transition: border-color .15s, background .15s; }
+.choice:hover:not(:disabled) { border-color: var(--accent); }
+.choice:disabled { opacity: .6; cursor: default; }
+.choice.primary { border-color: var(--accent-line); background: var(--accent-soft); }
+.choice svg { width: 22px; height: 22px; flex: none; color: var(--accent); margin-top: 1px; }
+.choice span { display: flex; flex-direction: column; gap: 2px; }
+.choice small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+code.path { display: block; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--code-bg); font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }

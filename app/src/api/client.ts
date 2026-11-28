@@ -25,6 +25,14 @@ export const session = {
   set owner(v: string) {
     localStorage.setItem('caderno.owner', v);
   },
+  /** desktop usando o servidor embutido (dados neste computador, sem login) */
+  get local() {
+    return isDesktop && read('caderno.local') === '1';
+  },
+  set local(v: boolean) {
+    if (v) localStorage.setItem('caderno.local', '1');
+    else localStorage.removeItem('caderno.local');
+  },
   get token() {
     return read('caderno.token');
   },

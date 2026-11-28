@@ -1,12 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Caderno",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "identifier": "com.seygo.caderno",
   "build": {
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "node scripts/build-server.mjs && pnpm dev",
     "devUrl": "http://localhost:5180",
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "pnpm build && node scripts/build-server.mjs",
     "frontendDist": "../dist"
   },
   "app": {
@@ -41,6 +41,9 @@
       "icons/128x128@2x.png",
       "icons/icon.ico",
       "icons/icon.png"
+    ],
+    "externalBin": [
+      "binaries/caderno-server"
     ]
   }
 }

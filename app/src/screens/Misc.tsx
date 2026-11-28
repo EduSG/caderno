@@ -1,8 +1,10 @@
-import { Database, Trash } from '@phosphor-icons/react';
+import { CloudArrowUp, Database, Desktop, Trash } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError, isDesktop, session } from '../api/client';
 import { refresh, useBackupStatus, useTrash } from '../api/queries';
 import { mutate } from '../lib/actions';
+import { saveBytes, startLocalServer } from '../lib/desktop';
+import { logError } from '../lib/errlog';
 import { ago, untitled } from '../lib/format';
 import { dayKey } from '../lib/stats';
 import { Empty, Header, SectionTitle } from '../ui/common';
@@ -54,6 +56,10 @@ export const SHORTCUTS: [string, string][] = [
 
 export async function download(path: string, name: string) {
   try {
+    if (isDesktop) {
+      toast(`Salvo em ${await saveBytes(name, await api.blob(path))}`);
+      return;
+    }
     const url = URL.createObjectURL(await api.blob(path));
     const a = Object.assign(document.createElement('a'), { href: url, download: name });
     a.click();
@@ -118,11 +124,9 @@ export function Backup() {
         >
           Fazer backup agora
         </button>
-        {!isDesktop && (
-          <button className="btn" onClick={() => void download('/backup', `caderno-${today}.db`)}>
-            Baixar uma cópia
-          </button>
-        )}
+        <button className="btn" onClick={() => void download('/backup', `caderno-${today}.db`)}>
+          Baixar uma cópia
+        </button>
       </div>
     </section>
   );
@@ -138,12 +142,30 @@ export function Connect({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [remote, setRemote] = useState(!!session.server && !session.local);
+
+  async function local() {
+    setError('');
+    setBusy(true);
+    try {
+      await startLocalServer();
+      onDone();
+    } catch (err) {
+      logError({ kind: 'app', message: 'servidor local: ' + String((err as Error)?.message ?? err) });
+      setError(String((err as Error)?.message ?? err));
+      setBusy(false);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
-      if (isDesktop) session.server = server.trim();
+      if (isDesktop) {
+        session.server = server.trim();
+        session.local = false;
+      }
       const status = await api.get<{ app: string; authRequired?: boolean }>('/auth/status');
       if (status.app !== 'caderno') throw new Error('Esse endereço não é um servidor do Caderno.');
       const previous = session.owner;
@@ -160,6 +182,31 @@ export function Connect({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   }
+
+  if (isDesktop && !remote)
+    return (
+      <main className="connect">
+        <div className="connect-choice">
+          <img src="/icon.svg" alt="" width={40} height={40} />
+          <h1>Caderno</h1>
+          <button className="choice primary" disabled={busy} onClick={() => void local()}>
+            <Desktop weight="duotone" />
+            <span>
+              <strong>{busy ? 'Abrindo…' : 'Usar neste computador'}</strong>
+              <small>Os dados ficam nesta máquina. Sem conta e sem internet.</small>
+            </span>
+          </button>
+          <button className="choice" disabled={busy} onClick={() => setRemote(true)}>
+            <CloudArrowUp weight="duotone" />
+            <span>
+              <strong>Conectar a um servidor</strong>
+              <small>Para usar o mesmo caderno em vários aparelhos.</small>
+            </span>
+          </button>
+          {error && <p className="error">{error}</p>}
+        </div>
+      </main>
+    );
 
   return (
     <main className="connect">
@@ -182,6 +229,11 @@ export function Connect({ onDone }: { onDone: () => void }) {
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
         <p className="muted small">A mesma conta Seygo dos outros sistemas.</p>
+        {isDesktop && (
+          <button type="button" className="btn ghost small" onClick={() => setRemote(false)}>
+            Voltar
+          </button>
+        )}
       </form>
     </main>
   );

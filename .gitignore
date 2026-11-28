@@ -7,3 +7,4 @@ app/src-tauri/gen/
 packaging/arch/pkg/
 packaging/arch/src/
 *.pkg.tar.*
+app/src-tauri/binaries/

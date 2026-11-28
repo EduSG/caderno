@@ -24,10 +24,10 @@ Texto, código e desenhos do Excalidraw lado a lado, com revisão espaçada, age
 
 <br>
 
-> [!NOTE]
-> O app desktop é um **cliente**: ele precisa de um servidor do Caderno para entrar e guardar as páginas.
-> Na primeira abertura, informe o endereço (padrão: `https://caderno.seygo.dev.br`), o usuário e a senha.
-> Ainda não funciona offline.
+> [!TIP]
+> **Funciona sozinho.** Na primeira abertura, escolha **Usar neste computador**: o app inicia o servidor
+> que vem junto, sem conta e sem internet, e guarda tudo numa pasta da sua máquina.
+> Quem quiser o mesmo caderno em vários aparelhos escolhe **Conectar a um servidor**.
 
 ## Páginas
 
@@ -84,6 +84,20 @@ Cronômetro de estudo ligado a área, página, livro ou tarefa. Metas da semana,
 - **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto e diagramas do Excalidraw. O token é criado em *Ajustes → Inteligência artificial*.
 - **Botão Gerar:** escreve no fim da página com a sua chave do Claude ou da DeepSeek. A chave fica guardada só no aparelho.
 
+## Usar neste computador ou num servidor
+
+| | Neste computador | Num servidor |
+|---|---|---|
+| Conta | não precisa | login do servidor |
+| Internet | não precisa (só o botão Gerar usa) | precisa |
+| Dados | `~/.local/share/com.seygo.caderno/local` (Linux)<br>`%APPDATA%\com.seygo.caderno\local` (Windows) | no servidor |
+| Vários aparelhos | não | sim |
+
+No modo local, o servidor embutido (`caderno-server`) escuta só em `127.0.0.1:3041`, fecha junto
+com o app e grava o log em `servidor.log`, na pasta de dados. Para fazer backup, copie essa pasta ou use
+**Ajustes → Backup → Baixar uma cópia**. Agentes locais (Claude Code, Codex) conectam em
+`http://127.0.0.1:3041/mcp`, sem token.
+
 ## Aparência
 
 Tema claro e escuro, seis cores de destaque, alto contraste e opção de reduzir animações. No desktop, a janela tem barra de título própria com os botões à direita.
@@ -98,11 +112,11 @@ cd caderno/packaging/arch
 makepkg -si
 ```
 
-Precisa de `cargo`, Node 22 e pnpm no PATH.
+Precisa de `cargo`, Go 1.26, Node 22 e pnpm no PATH.
 
 ### Windows
 
-Gere o instalador pelo GitHub Actions (**Actions → instalador windows → Run workflow**) ou numa máquina Windows com Node 22, pnpm, Rust e as Build Tools da Microsoft:
+Gere o instalador pelo GitHub Actions (**Actions → instalador windows → Run workflow**) ou numa máquina Windows com Node 22, pnpm, Go 1.26, Rust e as Build Tools da Microsoft:
 
 ```sh
 cd app
@@ -118,16 +132,19 @@ O instalador fica em `app/src-tauri/target/release/bundle/nsis/`.
 cd app
 pnpm install
 pnpm dev          # interface em http://localhost:5180 (encaminha /api para 127.0.0.1:3040)
-pnpm desktop      # janela do Tauri apontando para o Vite
+pnpm desktop      # janela do Tauri apontando para o Vite (compila o servidor antes)
 pnpm test         # testes unitários (vitest)
 ```
+
+Para rodar o servidor à parte: `cd server && GOWORK=off go run .` (escuta em `127.0.0.1:3040`, sem login).
 
 O Tauri está travado em versões que compilam com Rust 1.89 (`app/src-tauri/Cargo.lock`). Os pacotes `@tauri-apps/*` precisam da mesma versão menor das crates.
 
 | Pasta | Conteúdo |
 |---|---|
 | `app/src/` | interface (React 19, TipTap, Excalidraw, TanStack Query) |
-| `app/src-tauri/` | app desktop (Tauri 2, Rust) |
+| `app/src-tauri/` | app desktop (Tauri 2, Rust), inicia o servidor local |
+| `server/` | servidor (Go, SQLite), embutido no app ou rodando à parte |
 | `packaging/arch/` | PKGBUILD |
 | `.github/workflows/` | instalador do Windows |
 | `docs/telas/` | capturas deste README |

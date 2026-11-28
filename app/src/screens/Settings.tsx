@@ -1,8 +1,9 @@
 // Ajustes divididos em seções, cada uma no seu endereço (/ajustes/<seção>).
 import { ArrowsLeftRight, Bug, Database, GearSix, Keyboard, Layout, Palette, Sparkle, SquaresFour, UserCircle } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { isDesktop, session } from '../api/client';
+import { localDataDir } from '../lib/desktop';
 import { Header, SectionTitle } from '../ui/common';
 import { AppearanceSettings, SpacesSettings } from './Appearance';
 import { AISettings } from './Claude';
@@ -15,6 +16,14 @@ interface Section {
   label: string;
   icon: ReactNode;
   render: () => ReactNode;
+}
+
+function LocalDir() {
+  const [dir, setDir] = useState('');
+  useEffect(() => {
+    void localDataDir().then(setDir, () => setDir(''));
+  }, []);
+  return dir ? <code className="path">{dir}</code> : null;
 }
 
 export function Settings({ onDisconnect }: { onDisconnect: () => void }) {
@@ -36,13 +45,9 @@ export function Settings({ onDisconnect }: { onDisconnect: () => void }) {
             <Link className="btn" to="/importar">
               Importar do Obsidian
             </Link>
-            {isDesktop ? (
-              <span className="muted small">A exportação é baixada pela versão web.</span>
-            ) : (
-              <button className="btn" onClick={() => void download('/export/markdown', 'caderno-markdown.zip')}>
-                Exportar Markdown
-              </button>
-            )}
+            <button className="btn" onClick={() => void download('/export/markdown', 'caderno-markdown.zip')}>
+              Exportar Markdown
+            </button>
           </div>
         </section>
       ),
@@ -82,9 +87,17 @@ export function Settings({ onDisconnect }: { onDisconnect: () => void }) {
       render: () => (
         <section>
           <SectionTitle icon={<UserCircle />}>Conta</SectionTitle>
-          {isDesktop && <p className="muted">Servidor: {session.server}</p>}
+          {session.local ? (
+            <>
+              <p className="muted">Usando neste computador, sem conta. Os dados ficam em:</p>
+              <LocalDir />
+              <p className="muted small">Faça backup copiando essa pasta, ou em Ajustes → Backup → Baixar uma cópia.</p>
+            </>
+          ) : (
+            isDesktop && <p className="muted">Servidor: {session.server}</p>
+          )}
           <button className="btn" onClick={onDisconnect}>
-            {isDesktop ? 'Desconectar do servidor' : 'Sair'}
+            {session.local ? 'Trocar para um servidor' : isDesktop ? 'Desconectar do servidor' : 'Sair'}
           </button>
         </section>
       ),
