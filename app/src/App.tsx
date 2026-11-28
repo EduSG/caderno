@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { api, isDesktop, session, setUnauthorizedHandler } from './api/client';
 import { startLocalServer } from './lib/desktop';
+import { localOnly } from './lib/edition';
+import { LocalFailed } from './screens/Diagnostics';
 import { logError } from './lib/errlog';
 import { queryClient } from './api/queries';
 import { Agenda } from './screens/Agenda';
@@ -31,7 +33,9 @@ export function App() {
 
   useEffect(() => {
     setUnauthorizedHandler(() => setAuth('out'));
-    if (isDesktop && !session.server) return setAuth('out');
+    // edição local: sempre o servidor embutido, sem tela de escolha
+    if (isDesktop && localOnly) session.local = true;
+    if (isDesktop && !session.server && !session.local) return setAuth('out');
     // modo local: o servidor embutido sobe junto com o app a cada abertura
     const ready = session.local ? startLocalServer() : Promise.resolve('');
     ready
@@ -62,7 +66,9 @@ export function App() {
     <div className="frame">
       <TitleBar />
       <div className="frame-body">
-      {auth === 'out' ? (
+      {auth === 'out' && isDesktop && localOnly ? (
+        <LocalFailed />
+      ) : auth === 'out' ? (
         <Connect onDone={() => (queryClient.clear(), setAuth('in'))} />
       ) : (
         <Shell>

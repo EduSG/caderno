@@ -25,9 +25,8 @@ Texto, código e desenhos do Excalidraw lado a lado, com revisão espaçada, age
 <br>
 
 > [!TIP]
-> **Funciona sozinho.** Na primeira abertura, escolha **Usar neste computador**: o app inicia o servidor
-> que vem junto, sem conta e sem internet, e guarda tudo numa pasta da sua máquina.
-> Quem quiser o mesmo caderno em vários aparelhos escolhe **Conectar a um servidor**.
+> **Seus dados ficam com você.** Como no Obsidian, o Caderno guarda tudo numa pasta da sua máquina.
+> Não tem conta, não precisa de internet e não manda nada para lugar nenhum.
 
 ## Páginas
 
@@ -81,22 +80,28 @@ Cronômetro de estudo ligado a área, página, livro ou tarefa. Metas da semana,
 
 ## Agentes e IA (opcional)
 
-- **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto e diagramas do Excalidraw. O token é criado em *Ajustes → Inteligência artificial*.
+- **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto e diagramas do Excalidraw.
 - **Botão Gerar:** escreve no fim da página com a sua chave do Claude ou da DeepSeek. A chave fica guardada só no aparelho.
 
-## Usar neste computador ou num servidor
+## Seus dados
 
-| | Neste computador | Num servidor |
-|---|---|---|
-| Conta | não precisa | login do servidor |
-| Internet | não precisa (só o botão Gerar usa) | precisa |
-| Dados | `~/.local/share/com.seygo.caderno/local` (Linux)<br>`%APPDATA%\com.seygo.caderno\local` (Windows) | no servidor |
-| Vários aparelhos | não | sim |
+| Sistema | Pasta |
+|---|---|
+| Linux | `~/.local/share/com.seygo.caderno/local` |
+| Windows | `%APPDATA%\com.seygo.caderno\local` |
 
-No modo local, o servidor embutido (`caderno-server`) escuta só em `127.0.0.1:3041`, fecha junto
-com o app e grava o log em `servidor.log`, na pasta de dados. Para fazer backup, copie essa pasta ou use
-**Ajustes → Backup → Baixar uma cópia**. Agentes locais (Claude Code, Codex) conectam em
-`http://127.0.0.1:3041/mcp`, sem token.
+Tudo fica num banco SQLite (`caderno.db`) nessa pasta, com uma cópia automática por dia em `backups/`.
+Para levar para outra máquina, copie a pasta; ou use **Ajustes → Backup → Baixar uma cópia** e
+**Ajustes → Importar e exportar → Exportar Markdown**.
+
+Por dentro, o app inicia um pequeno servidor (`caderno-server`) que escuta só em `127.0.0.1:3041`,
+recusa pedidos de qualquer outro endereço e fecha junto com o app. O log fica em `servidor.log`.
+
+Agentes locais (Claude Code, Codex) conectam em `http://127.0.0.1:3041/mcp`, sem token, enquanto o app estiver aberto:
+
+```sh
+claude mcp add --scope user --transport http caderno http://127.0.0.1:3041/mcp
+```
 
 ## Aparência
 
@@ -136,7 +141,8 @@ pnpm desktop      # janela do Tauri apontando para o Vite (compila o servidor an
 pnpm test         # testes unitários (vitest)
 ```
 
-Para rodar o servidor à parte: `cd server && GOWORK=off go run .` (escuta em `127.0.0.1:3040`, sem login).
+Para rodar o servidor à parte e usar a interface no navegador: `cd server && GOWORK=off go run .`
+(escuta em `127.0.0.1:3040`) e, em outro terminal, `cd app && pnpm dev`.
 
 O Tauri está travado em versões que compilam com Rust 1.89 (`app/src-tauri/Cargo.lock`). Os pacotes `@tauri-apps/*` precisam da mesma versão menor das crates.
 
@@ -144,7 +150,11 @@ O Tauri está travado em versões que compilam com Rust 1.89 (`app/src-tauri/Car
 |---|---|
 | `app/src/` | interface (React 19, TipTap, Excalidraw, TanStack Query) |
 | `app/src-tauri/` | app desktop (Tauri 2, Rust), inicia o servidor local |
-| `server/` | servidor (Go, SQLite), embutido no app ou rodando à parte |
+| `server/` | servidor local (Go, SQLite), embutido no app |
 | `packaging/arch/` | PKGBUILD |
 | `.github/workflows/` | instalador do Windows |
 | `docs/telas/` | capturas deste README |
+
+## Licença
+
+[MIT](LICENSE).

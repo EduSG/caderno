@@ -4,7 +4,7 @@ pkgver=0.6.0
 pkgrel=1
 pkgdesc="Caderno de estudos com página livre, Excalidraw e revisão espaçada"
 arch=('x86_64')
-license=('custom')
+license=('MIT')
 depends=('webkit2gtk-4.1' 'gtk3')
 # também precisa de Node e pnpm no PATH (pacman, nvm ou corepack)
 # go compila o servidor que vem junto (modo "usar neste computador")

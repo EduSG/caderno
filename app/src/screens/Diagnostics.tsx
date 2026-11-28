@@ -86,3 +86,22 @@ export function Diagnostics() {
     </section>
   );
 }
+
+/** Edição local: o servidor embutido não subiu. Mostra onde olhar e deixa tentar de novo. */
+export function LocalFailed() {
+  const last = errorLog.entries().filter((e) => e.message.startsWith('servidor local')).pop();
+  return (
+    <main className="connect">
+      <div className="connect-choice">
+        <img src="/icon.svg" alt="" width={40} height={40} />
+        <h1>O Caderno não conseguiu abrir</h1>
+        <p className="muted">O servidor que vem junto com o app não respondeu.</p>
+        {last && <p className="error">{last.message.replace(/^servidor local: /, '')}</p>}
+        <button className="btn primary" onClick={() => window.location.reload()}>
+          Tentar de novo
+        </button>
+        <DownloadLogButton />
+      </div>
+    </main>
+  );
+}

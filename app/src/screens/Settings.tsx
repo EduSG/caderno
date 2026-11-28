@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { isDesktop, session } from '../api/client';
 import { localDataDir } from '../lib/desktop';
+import { localOnly } from '../lib/edition';
 import { Header, SectionTitle } from '../ui/common';
 import { AppearanceSettings, SpacesSettings } from './Appearance';
 import { AISettings } from './Claude';
@@ -82,11 +83,11 @@ export function Settings({ onDisconnect }: { onDisconnect: () => void }) {
     { id: 'diagnostico', label: 'Diagnóstico', icon: <Bug />, render: () => <Diagnostics /> },
     {
       id: 'conta',
-      label: 'Conta',
+      label: localOnly ? 'Dados' : 'Conta',
       icon: <UserCircle />,
       render: () => (
         <section>
-          <SectionTitle icon={<UserCircle />}>Conta</SectionTitle>
+          <SectionTitle icon={<UserCircle />}>{localOnly ? 'Dados' : 'Conta'}</SectionTitle>
           {session.local ? (
             <>
               <p className="muted">Usando neste computador, sem conta. Os dados ficam em:</p>
@@ -96,9 +97,11 @@ export function Settings({ onDisconnect }: { onDisconnect: () => void }) {
           ) : (
             isDesktop && <p className="muted">Servidor: {session.server}</p>
           )}
-          <button className="btn" onClick={onDisconnect}>
-            {session.local ? 'Trocar para um servidor' : isDesktop ? 'Desconectar do servidor' : 'Sair'}
-          </button>
+          {!localOnly && (
+            <button className="btn" onClick={onDisconnect}>
+              {session.local ? 'Trocar para um servidor' : isDesktop ? 'Desconectar do servidor' : 'Sair'}
+            </button>
+          )}
         </section>
       ),
     },
