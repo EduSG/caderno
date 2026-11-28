@@ -1,25 +1,92 @@
-# Caderno — app desktop
+<div align="center">
 
-App de estudos com páginas de layout livre: texto, código e desenhos do Excalidraw lado a lado.
-Tem revisão espaçada (FSRS), agenda, quadro de tarefas, acompanhamento do tempo de estudo e
-conexão com agentes (Claude Code, Codex) por MCP.
+<img src="app/public/icon.svg" width="88" alt="">
 
-Este repositório tem a interface (React 19, TipTap, Excalidraw) e o app desktop (Tauri 2) para
-**Arch Linux** e **Windows**.
+# Caderno
 
-> O app é um **cliente**: precisa de um servidor do Caderno para entrar e guardar as páginas.
-> Na primeira abertura ele pede o endereço do servidor (padrão: `https://caderno.seygo.dev.br`),
-> o usuário e a senha. Não funciona offline.
+**Um caderno de estudos em que a página aceita qualquer arrumação.**<br>
+Texto, código e desenhos do Excalidraw lado a lado, com revisão espaçada, agenda e quadro de tarefas no mesmo app.
 
-## Recursos
+[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white)](#arch-linux)
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](#windows)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![Excalidraw](https://img.shields.io/badge/Excalidraw-0.18-6965DB?style=flat-square)](https://excalidraw.com)
 
-- **Páginas:** blocos arrastáveis numa grade, Excalidraw editável dentro da página (com código
-  formatado), subpáginas, modelos, histórico de versões, importação do Obsidian e exportação em Markdown.
-- **Revisão:** cartões a partir da seleção (`Ctrl+Shift+K`), lacunas e imagens tapadas; o FSRS escolhe o dia.
-- **Rotina:** espaços com cor própria (um por trabalho), quadro de tarefas e agenda semanal/mensal.
-- **Acompanhamento:** cronômetro, metas semanais por área, mapa do último ano, livros e cursos.
-- **IA opcional:** botão *Gerar* com a sua chave do Claude ou da DeepSeek (guardada só no aparelho).
-- **Visual:** tema claro e escuro, seis cores de destaque, alto contraste, barra de título própria.
+</div>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/pagina.webp">
+  <img src="docs/telas/pagina-claro.webp" alt="Página 'Escalonador do Go': texto, lista e código à esquerda, diagrama do Excalidraw à direita e tabela embaixo.">
+</picture>
+
+<br>
+
+> [!NOTE]
+> O app desktop é um **cliente**: ele precisa de um servidor do Caderno para entrar e guardar as páginas.
+> Na primeira abertura, informe o endereço (padrão: `https://caderno.seygo.dev.br`), o usuário e a senha.
+> Ainda não funciona offline.
+
+## Páginas
+
+Cada bloco (texto, desenho ou imagem) é arrastado e redimensionado numa grade. O desenho é Excalidraw de verdade, editável dentro da página, e aceita bloco de código formatado.
+
+- Duplo clique no vazio cria um texto naquele ponto
+- Subpáginas, modelos e histórico de versões com restauração
+- Busca (<kbd>Ctrl</kbd> <kbd>K</kbd>) que encontra até o texto escrito nos desenhos
+- Importa o vault do Obsidian e exporta tudo em Markdown
+
+## Revisão espaçada
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/revisar.webp">
+  <img src="docs/telas/revisar-claro.webp" alt="Cartão revelado com as respostas Errei, Difícil, Bom e Fácil e os próximos intervalos.">
+</picture>
+
+Os cartões saem da própria página: selecione um trecho e use <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd>, ou tape partes de uma imagem. O [FSRS](https://github.com/open-spaced-repetition) escolhe o dia de cada revisão. Na revisão, <kbd>Espaço</kbd> mostra a resposta e <kbd>1</kbd> a <kbd>4</kbd> respondem.
+
+## Tarefas e agenda
+
+Feito para quem divide a semana entre mais de um trabalho: cada trabalho vira um espaço com cor própria.
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/telas/tarefas.webp">
+        <img src="docs/telas/tarefas-claro.webp" alt="Quadro de tarefas com as colunas Caixa de entrada, A fazer, Fazendo, Aguardando e Feito.">
+      </picture>
+      <p><b>Quadro</b>: caixa de entrada, a fazer, fazendo, aguardando e feito, com prioridade, prazo e lista de verificação. <kbd>Alt</kbd> <kbd>C</kbd> anota uma ideia na caixa de entrada.</p>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/telas/agenda.webp">
+        <img src="docs/telas/agenda-claro.webp" alt="Agenda semanal com compromissos coloridos por espaço e a coluna Para planejar.">
+      </picture>
+      <p><b>Agenda</b>: semana, mês ou lista, com compromissos que se repetem. Arraste uma tarefa para um horário e ela vira compromisso.</p>
+    </td>
+  </tr>
+</table>
+
+## Hoje
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/hoje.webp">
+  <img src="docs/telas/hoje-claro.webp" alt="Tela Hoje com tempo estudado, agenda e tarefas do dia, mapa do último ano e metas semanais por área.">
+</picture>
+
+Cronômetro de estudo ligado a área, página, livro ou tarefa. Metas da semana, dias seguidos, mapa do último ano, livros e cursos em andamento e o que ficou parado há mais de 14 dias.
+
+## Agentes e IA (opcional)
+
+- **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto e diagramas do Excalidraw. O token é criado em *Ajustes → Inteligência artificial*.
+- **Botão Gerar:** escreve no fim da página com a sua chave do Claude ou da DeepSeek. A chave fica guardada só no aparelho.
+
+## Aparência
+
+Tema claro e escuro, seis cores de destaque, alto contraste e opção de reduzir animações. No desktop, a janela tem barra de título própria com os botões à direita.
 
 ## Instalar
 
@@ -35,8 +102,7 @@ Precisa de `cargo`, Node 22 e pnpm no PATH.
 
 ### Windows
 
-Baixe o instalador em **Actions → instalador windows** (ou nas releases, quando houver), ou gere
-numa máquina Windows com Node 22, pnpm, Rust e as Build Tools da Microsoft:
+Gere o instalador pelo GitHub Actions (**Actions → instalador windows → Run workflow**) ou numa máquina Windows com Node 22, pnpm, Rust e as Build Tools da Microsoft:
 
 ```sh
 cd app
@@ -56,14 +122,12 @@ pnpm desktop      # janela do Tauri apontando para o Vite
 pnpm test         # testes unitários (vitest)
 ```
 
-O Tauri está travado em versões que compilam com Rust 1.89 (`src-tauri/Cargo.lock`); os pacotes
-`@tauri-apps/*` precisam da mesma versão menor das crates.
+O Tauri está travado em versões que compilam com Rust 1.89 (`app/src-tauri/Cargo.lock`). Os pacotes `@tauri-apps/*` precisam da mesma versão menor das crates.
 
-## Estrutura
-
-```
-app/src/            interface (React)
-app/src-tauri/      app desktop (Tauri 2, Rust)
-packaging/arch/     PKGBUILD
-.github/workflows/  instalador do Windows
-```
+| Pasta | Conteúdo |
+|---|---|
+| `app/src/` | interface (React 19, TipTap, Excalidraw, TanStack Query) |
+| `app/src-tauri/` | app desktop (Tauri 2, Rust) |
+| `packaging/arch/` | PKGBUILD |
+| `.github/workflows/` | instalador do Windows |
+| `docs/telas/` | capturas deste README |
