@@ -1,6 +1,6 @@
 # Compila a partir desta pasta de código: cd packaging/arch && makepkg -si
 pkgname=caderno
-pkgver=0.6.0
+pkgver=0.6.1
 pkgrel=1
 pkgdesc="Caderno de estudos com página livre, Excalidraw e revisão espaçada"
 arch=('x86_64')

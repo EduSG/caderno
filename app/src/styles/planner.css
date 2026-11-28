@@ -186,7 +186,7 @@
 .task-row:hover { background: var(--hover); }
 
 /* ---------- aparência ---------- */
-.theme-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.theme-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
 .theme-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); text-align: left; }
 .theme-card > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .theme-card.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -197,6 +197,8 @@
 .theme-dark .theme-preview i { background: #1f2124; }
 .theme-light .theme-preview { background: #f8f7f4; }
 .theme-light .theme-preview i { background: #e6e3dc; }
+.theme-cream .theme-preview { background: #f5eedf; }
+.theme-cream .theme-preview i { background: #e3d7be; }
 .theme-system .theme-preview { background: linear-gradient(115deg, #0f1011 50%, #f8f7f4 50%); }
 .theme-system .theme-preview i { background: color-mix(in srgb, #888 45%, transparent); }
 .theme-preview i:last-child { background: var(--accent) !important; }
@@ -215,5 +217,5 @@ input.switch:checked { background: var(--accent); }
 @media (max-width: 900px) {
   .kanban { grid-template-columns: repeat(5, 82vw); scroll-snap-type: x mandatory; }
   .kanban-col { scroll-snap-align: start; }
-  .theme-cards { grid-template-columns: 1fr; }
+  .theme-cards { grid-template-columns: 1fr 1fr; }
 }

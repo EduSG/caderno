@@ -2,7 +2,8 @@
 // aparelho, então fica no localStorage; os atributos vão no <html> e o CSS faz o resto.
 import { useSyncExternalStore } from 'react';
 
-export type ThemeMode = 'dark' | 'light' | 'system';
+export type ThemeMode = 'dark' | 'light' | 'cream' | 'system';
+export type Resolved = 'dark' | 'light' | 'cream';
 export type Accent = 'ambar' | 'azul' | 'verde' | 'rosa' | 'violeta' | 'ciano';
 
 export interface Appearance {
@@ -36,7 +37,9 @@ let current = load();
 const listeners = new Set<() => void>();
 const dark = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-export const resolvedTheme = (a = current): 'dark' | 'light' => (a.theme === 'system' ? (dark?.matches === false ? 'light' : 'dark') : a.theme);
+export const resolvedTheme = (a = current): Resolved => (a.theme === 'system' ? (dark?.matches === false ? 'light' : 'dark') : a.theme);
+/** esquema de cores do navegador e do Excalidraw: o creme é um tema claro */
+export const schemeOf = (t: Resolved): 'dark' | 'light' => (t === 'dark' ? 'dark' : 'light');
 
 function apply() {
   const root = document.documentElement;
@@ -44,8 +47,8 @@ function apply() {
   root.dataset.accent = current.accent;
   root.dataset.contrast = current.highContrast ? 'high' : 'normal';
   root.dataset.motion = current.reduceMotion ? 'reduced' : 'full';
-  root.style.colorScheme = resolvedTheme();
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', resolvedTheme());
+  root.style.colorScheme = schemeOf(resolvedTheme());
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', schemeOf(resolvedTheme()));
 }
 
 export function setAppearance(patch: Partial<Appearance>) {
@@ -71,7 +74,7 @@ export function initAppearance() {
   });
 }
 
-export function useAppearance(): Appearance & { resolved: 'dark' | 'light' } {
+export function useAppearance(): Appearance & { resolved: Resolved } {
   const a = useSyncExternalStore(
     (l) => (listeners.add(l), () => void listeners.delete(l)),
     () => current,

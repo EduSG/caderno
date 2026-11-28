@@ -111,7 +111,7 @@ claude mcp add --scope user --transport http caderno http://127.0.0.1:3041/mcp
 
 ## Aparência
 
-Tema claro e escuro, seis cores de destaque, alto contraste e opção de reduzir animações. No desktop, a janela tem barra de título própria com os botões à direita.
+Temas claro, escuro e creme, seis cores de destaque, alto contraste e opção de reduzir animações. No desktop, a janela tem barra de título própria com os botões à direita.
 
 ## Baixar e instalar
 

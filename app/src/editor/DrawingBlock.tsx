@@ -1,6 +1,6 @@
 import { ArrowsIn, ArrowsOut, Code, EyeSlash, PencilSimple } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
-import { useAppearance } from '../lib/theme';
+import { schemeOf, useAppearance } from '../lib/theme';
 import { toast } from '../ui/toast';
 import { occlusionImages, type Occlusion } from './occlusion';
 import { CodeDialog } from './CodeDialog';
@@ -117,7 +117,7 @@ interface CanvasProps {
 }
 
 function Canvas({ lib, scene, onChange, onReady, onSelect }: CanvasProps) {
-  const theme = useAppearance().resolved;
+  const theme = schemeOf(useAppearance().resolved);
   const initial = useRef(scene).current;
   const version = useRef(lib.getSceneVersion((initial.elements ?? []) as any));
   const pending = useRef<Scene | null>(null);

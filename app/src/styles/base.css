@@ -77,10 +77,44 @@
   --c-comment: #8a877f; --c-keyword: #a3530a; --c-string: #3f7a2c; --c-number: #b0412f; --c-title: #2c5c9a; --c-type: #1d7472;
   color-scheme: light;
 }
+/* creme: papel quente, tinta marrom. Código sobre papel um tom mais escuro, com cores de
+   tinta (tijolo, oliva, ameixa, azul e verde-petróleo) que passam de 4,5:1 nesse fundo. */
+:root[data-theme='cream'] {
+  --bg: #f5eedf;
+  --side: #ede3cf;
+  --surface: #fbf7ee;
+  --raised: #efe6d3;
+  --hover: #f1e9d8;
+  --line: #e3d7be;
+  --line-strong: #cfbe9c;
+  --text: #2b2418;
+  --muted: #6d604c;
+  --faint: #a29377;
+  --accent: color-mix(in srgb, var(--a-light) 80%, #2b2418);
+  --accent-ink: #ffffff;
+  --danger: #a63e29;
+  --ok: #46733a;
+  --st-a_estudar: #8d8170;
+  --st-estudando: #3d6a9e;
+  --st-revisar: #a0640e;
+  --st-dominado: #46733a;
+  --shadow: 0 18px 48px rgb(80 56 20 / 0.16);
+  --shadow-sm: 0 6px 18px rgb(80 56 20 / 0.1);
+  --backdrop: rgb(48 36 18 / 0.3);
+  --danger-bg: #f6e1d6;
+  --heat-0: #e8dcc3;
+  --code-bg: #ece1c8;
+  --c-comment: #76664a; --c-keyword: #a3401a; --c-string: #4c6a14; --c-number: #96366a; --c-title: #2a5a86; --c-type: #1f655d;
+  color-scheme: light;
+}
 /* alto contraste: texto e bordas mais fortes, sem trocar a identidade */
 :root[data-theme='dark'][data-contrast='high'] {
   --bg: #050505; --side: #000; --surface: #0d0d0e; --raised: #18191a; --hover: #141516;
   --line: #3d4044; --line-strong: #6b7076; --text: #ffffff; --muted: #c6c8cb; --faint: #9a9da1;
+}
+:root[data-theme='cream'][data-contrast='high'] {
+  --bg: #fbf6ea; --side: #efe5cf; --surface: #fffcf5; --raised: #e9dec6; --hover: #f2ead9;
+  --line: #b7a37c; --line-strong: #7f6c4a; --text: #120d05; --muted: #3c3122; --faint: #5f5240;
 }
 :root[data-theme='light'][data-contrast='high'] {
   --bg: #ffffff; --side: #f4f3ef; --surface: #ffffff; --raised: #ecebe6; --hover: #f2f1ed;

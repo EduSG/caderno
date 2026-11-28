@@ -6,6 +6,6 @@ try {
   r.dataset.theme = t;
   r.dataset.accent = a.accent || 'ambar';
   r.dataset.contrast = a.highContrast ? 'high' : 'normal';
-  r.style.colorScheme = t;
+  r.style.colorScheme = t === 'dark' ? 'dark' : 'light';
   if ('__TAURI_INTERNALS__' in window) r.dataset.desktop = '';
 } catch (e) {}

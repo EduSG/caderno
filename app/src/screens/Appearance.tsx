@@ -1,4 +1,4 @@
-import { Monitor, Moon, Palette, Pencil, Plus, SquaresFour, Sun } from '@phosphor-icons/react';
+import { Coffee, Monitor, Moon, Palette, Pencil, Plus, SquaresFour, Sun } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { api } from '../api/client';
 import { refresh, useSpaces } from '../api/queries';
@@ -14,6 +14,7 @@ export function AppearanceSettings() {
   const modes: [ThemeMode, string, React.ReactNode][] = [
     ['dark', 'Escuro', <Moon key="m" />],
     ['light', 'Claro', <Sun key="s" />],
+    ['cream', 'Creme', <Coffee key="k" />],
     ['system', 'Sistema', <Monitor key="c" />],
   ];
   return (
