@@ -314,3 +314,10 @@ mark { background: transparent; color: var(--accent); }
 .choice span { display: flex; flex-direction: column; gap: 2px; }
 .choice small { color: var(--muted); font-size: 12px; line-height: 1.4; }
 code.path { display: block; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--code-bg); font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+
+/* emoji de página ou área no lugar do ponto colorido */
+.emoji { flex: none; font-weight: 400; line-height: 1; }
+.emoji, .page-icon, .icon-grid [role='group'] button { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', var(--sans); }
+.recent a span.topic { overflow: visible; }
+.delete-dialog p { margin: 0 0 12px; color: var(--muted); }
+.delete-dialog footer { flex-wrap: wrap; }

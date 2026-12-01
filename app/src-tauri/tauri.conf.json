@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Caderno",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "identifier": "com.seygo.caderno",
   "build": {
     "beforeDevCommand": "node scripts/build-server.mjs && pnpm dev",
@@ -47,6 +47,13 @@
       "binaries/caderno-server"
     ],
     "category": "Education",
+    "linux": {
+      "deb": {
+        "depends": [
+          "fonts-noto-color-emoji"
+        ]
+      }
+    },
     "shortDescription": "Caderno de estudos com página livre, Excalidraw e revisão espaçada",
     "longDescription": "Páginas de layout livre com texto, código e desenhos do Excalidraw lado a lado, revisão espaçada (FSRS), agenda, quadro de tarefas e acompanhamento do tempo de estudo.",
     "windows": {

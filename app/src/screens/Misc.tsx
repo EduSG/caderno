@@ -5,7 +5,7 @@ import { refresh, useBackupStatus, useTrash } from '../api/queries';
 import { mutate } from '../lib/actions';
 import { saveBytes, startLocalServer } from '../lib/desktop';
 import { logError } from '../lib/errlog';
-import { ago, untitled } from '../lib/format';
+import { ago, pageLabel } from '../lib/format';
 import { dayKey } from '../lib/stats';
 import { Empty, Header, SectionTitle } from '../ui/common';
 import { ConfirmButton, Field } from '../ui/Dialog';
@@ -23,7 +23,7 @@ export function TrashScreen() {
             <tbody>
               {pages.map((p) => (
                 <tr key={p.id}>
-                  <td className="title-cell">{untitled(p.title)}</td>
+                  <td className="title-cell">{pageLabel(p)}</td>
                   <td className="muted num">excluída {ago(p.deletedAt!)}</td>
                   <td className="col-actions">
                     <button className="btn small" onClick={() => void mutate(api.post(`/pages/${p.id}/restore`), 'pages', 'cards')}>

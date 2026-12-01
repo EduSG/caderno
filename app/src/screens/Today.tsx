@@ -7,7 +7,7 @@ import type { Session, Source } from '../api/types';
 import { mutate, startTimer, useNewPage, useNow } from '../lib/actions';
 import { ago, hours, untitled } from '../lib/format';
 import { dayKey, duration, streak, timeByDay, weekStart } from '../lib/stats';
-import { Header, Progress, SectionTitle, SourceSelect, TopicDot, TopicSelect } from '../ui/common';
+import { Header, PageMark, Progress, SectionTitle, SourceSelect, TopicDot, TopicSelect } from '../ui/common';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
 import { TodayPlan } from './TodayPlan';
 
@@ -129,7 +129,7 @@ export function Today() {
             <SectionTitle icon={<ArrowBendDownRight />}>Continuar de onde parou</SectionTitle>
             {pages.slice(0, 6).map((p) => (
               <Link key={p.id} to={`/p/${p.id}`} className="row line">
-                <TopicDot id={p.topicId} name={false} />
+                <PageMark page={p} />
                 <span className="grow">{untitled(p.title)}</span>
                 <span className="muted small">{ago(p.updatedAt)}</span>
               </Link>
@@ -141,7 +141,7 @@ export function Today() {
             <SectionTitle icon={<HourglassLow />}>Parado há mais de 14 dias</SectionTitle>
             {stale.map((p) => (
               <Link key={p.id} to={`/p/${p.id}`} className="row line">
-                <TopicDot id={p.topicId} name={false} />
+                <PageMark page={p} />
                 <span className="grow">{untitled(p.title)}</span>
                 <span className="muted small">{ago(p.updatedAt)}</span>
               </Link>

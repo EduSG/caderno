@@ -125,7 +125,7 @@ type mcpCache struct {
 	servers map[*server]*mcp.Server
 }
 
-func (m *mcpCache) get(s *server, publicURL string) *mcp.Server {
+func (m *mcpCache) get(s *server, publicURL string, tickets *uploadTickets) *mcp.Server {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.servers == nil {
@@ -134,7 +134,7 @@ func (m *mcpCache) get(s *server, publicURL string) *mcp.Server {
 	if srv := m.servers[s]; srv != nil {
 		return srv
 	}
-	srv := newMCPServer(s, publicURL)
+	srv := newMCPServer(s, publicURL, tickets)
 	m.servers[s] = srv
 	return srv
 }
@@ -163,13 +163,20 @@ type (
 		Tags     []string   `json:"tags,omitempty" jsonschema:"tags sem #"`
 		Blocks   []DocBlock `json:"blocks" jsonschema:"conteúdo, em ordem de leitura"`
 	}
+	imageIn struct {
+		ID      string `json:"id" jsonschema:"id da página"`
+		URL     string `json:"url,omitempty" jsonschema:"endereço público da imagem"`
+		Data    string `json:"data,omitempty" jsonschema:"imagem em base64, só para imagens pequenas"`
+		Caption string `json:"caption,omitempty" jsonschema:"legenda"`
+		Width   string `json:"width,omitempty" jsonschema:"full (padrão) ou half"`
+	}
 	appendIn struct {
 		ID     string     `json:"id" jsonschema:"id da página"`
 		Blocks []DocBlock `json:"blocks" jsonschema:"blocos a acrescentar no fim"`
 	}
 )
 
-func newMCPServer(s *server, publicURL string) *mcp.Server {
+func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Server {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "caderno", Title: "Caderno", Version: "0.5.0"}, &mcp.ServerOptions{
 		Instructions: "Caderno de estudos do usuário. Leia antes de escrever: use buscar e ler_pagina para não duplicar conteúdo. Escreva em português do Brasil.",
 	})
@@ -236,10 +243,13 @@ func newMCPServer(s *server, publicURL string) *mcp.Server {
 			return text("%s", md), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "criar_pagina", Description: "Cria uma página de documentação com texto e desenhos do Excalidraw.\n\n" + docFormatGuide},
-		func(_ context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(srv, &mcp.Tool{Name: "criar_pagina", Description: "Cria uma página de documentação com texto, desenhos do Excalidraw e imagens.\n\n" + docFormatGuide + mcpImageGuide},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, any, error) {
 			if strings.TrimSpace(in.Title) == "" {
 				return failed(fmt.Errorf("a página precisa de um título")), nil, nil
+			}
+			if err := s.resolveImages(ctx, in.Blocks); err != nil {
+				return failed(err), nil, nil
 			}
 			id, err := s.createDocPage(in.Title, in.ParentID, in.Tags, in.Blocks)
 			if err != nil {
@@ -248,8 +258,14 @@ func newMCPServer(s *server, publicURL string) *mcp.Server {
 			return text("Página criada: %s\nid: %s\nOs desenhos são montados quando a página é aberta pela primeira vez.", link(id), id), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_a_pagina", Description: "Acrescenta texto e desenhos no fim de uma página existente. A versão anterior fica no histórico.\n\n" + docFormatGuide},
-		func(_ context.Context, _ *mcp.CallToolRequest, in appendIn) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_a_pagina", Description: "Acrescenta texto, desenhos e imagens no fim de uma página existente. A versão anterior fica no histórico.\n\n" + docFormatGuide + mcpImageGuide},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in appendIn) (*mcp.CallToolResult, any, error) {
+			if err := s.pageExists(in.ID); err != nil {
+				return failed(err), nil, nil
+			}
+			if err := s.resolveImages(ctx, in.Blocks); err != nil {
+				return failed(err), nil, nil
+			}
 			if err := s.appendDoc(in.ID, in.Blocks); err != nil {
 				if isNotFound(err) {
 					err = fmt.Errorf("página não encontrada")
@@ -258,11 +274,44 @@ func newMCPServer(s *server, publicURL string) *mcp.Server {
 			}
 			return text("Conteúdo acrescentado em %s", link(in.ID)), nil, nil
 		})
+
+	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_imagem", Description: "Coloca uma imagem (PNG, JPEG, GIF ou WebP, até 15 MB) no fim de uma página.\n\n" +
+		"- Arquivo no seu computador (print, gráfico gerado): chame só com id (e caption/width se quiser), sem url nem data. A resposta traz um comando curl com um link de envio de uso único; execute-o trocando o caminho do arquivo. O envio já coloca a imagem na página.\n" +
+		"- Imagem que já está na internet: informe url.\n" +
+		"- data (base64) serve para programas que geram a chamada; não transcreva arquivos em base64 à mão."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in imageIn) (*mcp.CallToolResult, any, error) {
+			if err := s.pageExists(in.ID); err != nil {
+				return failed(err), nil, nil
+			}
+			block := DocBlock{Kind: "image", URL: in.URL, Data: in.Data, Caption: in.Caption, Width: in.Width}
+			if in.URL == "" && in.Data == "" {
+				if in.Width != "" && in.Width != "full" && in.Width != "half" {
+					return failed(fmt.Errorf("width deve ser full ou half")), nil, nil
+				}
+				ticket, err := tickets.issue(uploadTicket{s: s, pageID: in.ID, caption: in.Caption, width: in.Width})
+				if err != nil {
+					return failed(err), nil, nil
+				}
+				endpoint := strings.TrimRight(publicURL, "/") + "/mcp/imagens/" + ticket
+				return text("Envie o arquivo com o comando abaixo, trocando o caminho (o link vale %d minutos e um envio):\ncurl -sS -F 'file=@/caminho/da/imagem.png' '%s'", int(ticketTTL.Minutes()), endpoint), nil, nil
+			}
+			blocks := []DocBlock{block}
+			if err := validateDoc(blocks); err != nil {
+				return failed(err), nil, nil
+			}
+			if err := s.resolveImages(ctx, blocks); err != nil {
+				return failed(err), nil, nil
+			}
+			if err := s.appendDoc(in.ID, blocks); err != nil {
+				return failed(err), nil, nil
+			}
+			return text("Imagem colocada em %s", link(in.ID)), nil, nil
+		})
 	return srv
 }
 
 // mcpRoute atende /mcp no protocolo HTTP "streamable", sem sessão.
-func mcpRoute(a *auth, books *notebooks, publicURL string) fiber.Handler {
+func mcpRoute(a *auth, books *notebooks, publicURL string, tickets *uploadTickets) fiber.Handler {
 	cache := &mcpCache{}
 	return func(c *fiber.Ctx) error {
 		owner, err := a.tokenOwner(c)
@@ -274,7 +323,7 @@ func mcpRoute(a *auth, books *notebooks, publicURL string) fiber.Handler {
 		if err != nil {
 			return err
 		}
-		srv := cache.get(nb.s, publicURL)
+		srv := cache.get(nb.s, publicURL, tickets)
 		h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
 		return adaptor.HTTPHandler(h)(c)
 	}

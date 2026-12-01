@@ -16,6 +16,8 @@ var addedColumns = []struct{ table, column, definition string }{
 	{"cards", "front_image", "TEXT NOT NULL DEFAULT ''"},
 	{"cards", "back_image", "TEXT NOT NULL DEFAULT ''"},
 	{"sessions", "task_id", "TEXT REFERENCES tasks(id) ON DELETE SET NULL"},
+	{"pages", "icon", "TEXT NOT NULL DEFAULT ''"},
+	{"topics", "icon", "TEXT NOT NULL DEFAULT ''"},
 }
 
 func hasColumn(db *sql.DB, table, column string) (bool, error) {

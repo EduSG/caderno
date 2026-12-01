@@ -28,10 +28,17 @@ const docFormatGuide = `Formato do documento:
 - Use desenhos quando eles explicam algo melhor que texto (arquitetura, fluxo, ciclo, comparação). Documentos de estudo bons: explicação curta, exemplo, armadilhas comuns e um resumo final.`
 
 type DocBlock struct {
-	Kind     string           `json:"kind" jsonschema:"text ou drawing"`
+	Kind     string           `json:"kind" jsonschema:"text, drawing ou image"`
 	Markdown string           `json:"markdown,omitempty" jsonschema:"conteúdo em Markdown (só em kind=text)"`
 	Elements []map[string]any `json:"elements,omitempty" jsonschema:"esqueleto do Excalidraw (só em kind=drawing)"`
 	Width    string           `json:"width,omitempty" jsonschema:"full ou half"`
+	URL      string           `json:"url,omitempty" jsonschema:"endereço público da imagem (só em kind=image)"`
+	Data     string           `json:"data,omitempty" jsonschema:"imagem em base64, para imagens pequenas (só em kind=image)"`
+	Caption  string           `json:"caption,omitempty" jsonschema:"legenda (só em kind=image)"`
+
+	// preenchidos por resolveImages, depois de a imagem ser guardada
+	assetID    string
+	imgW, imgH int
 }
 
 var skeletonTypes = map[string]bool{"rectangle": true, "ellipse": true, "diamond": true, "arrow": true, "line": true, "text": true}
@@ -61,8 +68,12 @@ func validateDoc(blocks []DocBlock) error {
 					return fmt.Errorf("bloco %d, elemento %d: tipo %q não suportado", i+1, j+1, el["type"])
 				}
 			}
+		case "image":
+			if b.assetID == "" && (b.URL == "") == (b.Data == "") {
+				return fmt.Errorf("bloco %d: a imagem precisa de url ou data (um dos dois)", i+1)
+			}
 		default:
-			return fmt.Errorf("bloco %d: kind deve ser text ou drawing", i+1)
+			return fmt.Errorf("bloco %d: kind deve ser text, drawing ou image", i+1)
 		}
 		if b.Width != "" && b.Width != "full" && b.Width != "half" {
 			return fmt.Errorf("bloco %d: width deve ser full ou half", i+1)
@@ -89,6 +100,14 @@ func estimatedRows(b DocBlock, cols int) int {
 		}
 		return max(6, lines*3+2)
 	}
+	if b.Kind == "image" {
+		if b.imgW <= 0 || b.imgH <= 0 {
+			return 30
+		}
+		// o app mede a altura real ao abrir; isto só evita um salto grande
+		px := math.Min(float64(cols)/24*1140, float64(b.imgW))
+		return int(math.Min(150, math.Max(6, (px*float64(b.imgH)/float64(b.imgW)+30)/8)))
+	}
 	minX, minY, maxX, maxY := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for _, el := range b.Elements {
 		x, y := num(el["x"]), num(el["y"])
@@ -106,9 +125,12 @@ func layoutDoc(blocks []DocBlock, startY int) []map[string]any {
 	var out []map[string]any
 	block := func(b DocBlock, x, y, w, h int) map[string]any {
 		data := map[string]any{}
-		if b.Kind == "text" {
+		switch b.Kind {
+		case "text":
 			data["markdown"] = b.Markdown
-		} else {
+		case "image":
+			data["assetId"], data["caption"] = b.assetID, b.Caption
+		default:
 			data["skeleton"] = b.Elements
 		}
 		kind := b.Kind

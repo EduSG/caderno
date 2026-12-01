@@ -35,6 +35,22 @@ export function ancestors(pages: PageMeta[], parentId: string | null): PageMeta[
   return out;
 }
 
+/** Todas as páginas dentro de `id`, em qualquer nível. */
+export function descendants(pages: PageMeta[], id: string): PageMeta[] {
+  const seen = new Set([id]);
+  const out: PageMeta[] = [];
+  const queue = [id];
+  for (let i = 0; i < queue.length; i++) {
+    for (const p of pages) {
+      if (p.parentId !== queue[i] || seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+      queue.push(p.id);
+    }
+  }
+  return out;
+}
+
 /** Onde `id` pode ser colocada: todas menos ela e as que estão dentro dela. */
 export function possibleParents(pages: PageMeta[], id: string): PageMeta[] {
   return pages.filter((p) => p.id !== id && !ancestors(pages, p.parentId).some((a) => a.id === id));

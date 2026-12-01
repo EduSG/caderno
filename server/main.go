@@ -129,7 +129,10 @@ func newApp(books *notebooks, a *auth, ai *aiService, origins, staticDir, public
 	})
 
 	// MCP fica fora de /api: tem autenticação própria (token) e não usa CORS
-	app.All("/mcp", mcpRoute(a, books, publicURL))
+	tickets := &uploadTickets{}
+	app.All("/mcp", mcpRoute(a, books, publicURL, tickets))
+	// envio de arquivo pelo agente: quem autoriza é o link de uso único
+	app.Post("/mcp/imagens/:ticket", uploadRoute(tickets, publicURL))
 
 	if staticDir != "" {
 		app.Static("/", staticDir)

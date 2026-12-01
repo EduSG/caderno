@@ -18,6 +18,8 @@ export interface Block {
 export interface PageMeta {
   id: string;
   title: string;
+  /** emoji; vazio = sem ícone */
+  icon: string;
   parentId: string | null;
   topicId: string | null;
   sourceId: string | null;
@@ -36,12 +38,13 @@ export interface Page extends PageMeta {
   backlinks: { id: string; title: string }[];
 }
 
-export type PageDraft = Pick<Page, 'title' | 'parentId' | 'topicId' | 'sourceId' | 'status' | 'tags' | 'width' | 'blocks'>;
+export type PageDraft = Pick<Page, 'title' | 'icon' | 'parentId' | 'topicId' | 'sourceId' | 'status' | 'tags' | 'width' | 'blocks'>;
 
 export interface Topic {
   id: string;
   name: string;
   color: string;
+  icon: string;
   weeklyGoalMinutes: number;
   archived: boolean;
 }

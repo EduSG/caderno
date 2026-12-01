@@ -163,3 +163,29 @@
 .crumbs a:hover { color: var(--text); }
 .crumbs a::after { content: '/'; margin: 0 7px; color: var(--faint); }
 .template-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 6px 10px; }
+
+/* onde a imagem arrastada vai cair */
+.drop-ghost { position: absolute; height: 96px; border: 2px dashed var(--accent); border-radius: var(--radius); background: var(--accent-soft); pointer-events: none; z-index: 80; }
+
+/* ---------- ícones ---------- */
+.title-row { display: flex; align-items: center; gap: 4px; }
+.icon-picker { position: relative; flex: none; }
+.page-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius); font-size: 26px; line-height: 1; }
+.page-icon:hover { background: var(--surface); }
+.page-icon.empty-icon-button { font-size: 20px; color: var(--faint); }
+.icon-popover { position: absolute; top: 100%; left: 0; z-index: 100; width: min(340px, calc(100vw - 48px)); padding: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.icon-grid { max-height: 260px; overflow: auto; }
+.icon-grid h5 { margin: 6px 2px 2px; font-size: 11px; font-weight: 500; color: var(--faint); }
+.icon-grid [role='group'] button { width: 30px; height: 30px; border-radius: var(--radius); font-size: 17px; line-height: 1; }
+.icon-grid [role='group'] button:hover, .icon-grid button.on { background: var(--raised); }
+.icon-grid button.on { box-shadow: inset 0 0 0 1px var(--accent); }
+.icon-grid footer { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.icon-grid footer input { flex: 1; min-width: 0; }
+.dialog .icon-grid { max-height: 170px; }
+.dialog .icon-grid footer { margin-top: 8px; }
+
+.subpage-row { display: flex; align-items: center; gap: 8px; }
+.backlinks .subpage-delete { color: var(--faint); opacity: 0; }
+.subpage-row:hover .subpage-delete, .backlinks .subpage-delete:focus-visible { opacity: 1; }
+.backlinks .subpage-delete:hover { color: var(--text); }
+@media (hover: none) { .backlinks .subpage-delete { opacity: 1; } }

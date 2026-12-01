@@ -2,14 +2,11 @@ package main
 
 import (
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 
 	"github.com/gofiber/fiber/v2"
 )
-
-var imageTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}
 
 // A leitura é pública porque <img> não envia Authorization (e o desktop é outra
 // origem). O id tem 128 bits aleatórios, então funciona como link secreto.
@@ -42,13 +39,8 @@ func (s *server) assetRoutes(r fiber.Router) {
 		if err != nil {
 			return err
 		}
-		// o tipo vem do conteúdo, não do cabeçalho; SVG fica de fora (executa script)
-		mime := http.DetectContentType(data)
-		if !imageTypes[mime] {
-			return fiber.NewError(fiber.StatusUnsupportedMediaType, "envie PNG, JPEG, GIF ou WebP")
-		}
-		id := newID()
-		if _, err := s.db.Exec(`INSERT INTO assets (id,mime,data,created_at) VALUES (?,?,?,?)`, id, mime, data, nowMs()); err != nil {
+		id, err := s.storeImage(data)
+		if err != nil {
 			return err
 		}
 		return c.Status(fiber.StatusCreated).JSON(fiber.Map{"id": id})

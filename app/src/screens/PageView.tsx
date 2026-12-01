@@ -6,21 +6,21 @@ import { api, ApiError } from '../api/client';
 import { refresh, usePages, useSessions } from '../api/queries';
 import type { Block, Page, PageDraft, Width } from '../api/types';
 import { Canvas } from '../editor/Canvas';
-import { createPage, mutate, startTimer, stopTimer } from '../lib/actions';
-import { untitled } from '../lib/format';
+import { createPage, startTimer, stopTimer } from '../lib/actions';
+import { pageLabel, untitled } from '../lib/format';
+import { savers } from '../lib/savers';
 import { Saver, type SaveState } from '../lib/saver';
 import { instantiate, isBlank } from '../lib/templates';
 import { materialize, needsMaterialize } from '../lib/materialize';
 import { bottom } from '../lib/layout';
 import { GenerateDialog } from './Claude';
 import { ancestors, possibleParents } from '../lib/tree';
+import { DeletePageDialog } from '../ui/DeletePage';
+import { IconButton } from '../ui/Icons';
 import { Empty, SourceSelect, StatusSelect, TopicSelect } from '../ui/common';
-import { ConfirmButton } from '../ui/Dialog';
 import { toast } from '../ui/toast';
 import { CardDialog, HistoryDialog, SaveTemplateDialog, TemplatePicker, type CardDraft } from './PageExtras';
 
-/** Salvadores com alterações pendentes, mesmo depois de sair da página. */
-const savers = new Map<string, Saver<PageDraft>>();
 window.addEventListener('beforeunload', (e) => {
   if ([...savers.values()].some((s) => s.unsaved)) e.preventDefault();
 });
@@ -62,10 +62,10 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
   const navigate = useNavigate();
   const isNew = useLocation().state?.isNew === true;
   const [draft, setDraft] = useState<PageDraft>(() => {
-    const { title, parentId, topicId, sourceId, status, tags, width, blocks } = page;
+    const { title, icon, parentId, topicId, sourceId, status, tags, width, blocks } = page;
     // página vazia já começa com um bloco de texto onde escrever
     const initial: Block[] = blocks.length ? blocks : [{ id: crypto.randomUUID(), type: 'text', x: 0, y: 0, w: 24, h: 6, data: {} }];
-    return { title, parentId, topicId, sourceId, status, tags, width, blocks: initial };
+    return { title, icon, parentId, topicId, sourceId, status, tags, width, blocks: initial };
   });
   const draftRef = useRef(draft);
   const [saveState, setSaveState] = useState<SaveState>('saved');
@@ -74,6 +74,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
   const { data: pages = [] } = usePages();
   const trail = ancestors(pages, draft.parentId);
   const children = pages.filter((p) => p.parentId === page.id);
+  const [deleting, setDeleting] = useState<{ id: string; title: string } | null>(null);
   const mounted = useRef(true);
 
   const [saver] = useState(() => {
@@ -152,15 +153,6 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
   const running = useSessions().data?.find((s) => s.endedAt === null);
   const studying = running?.pageId === page.id;
 
-  async function trash() {
-    await saver.flush();
-    saver.discard();
-    await api.del(`/pages/${page.id}`);
-    await refresh('pages');
-    navigate('/paginas');
-    toast('Página movida para a lixeira', { label: 'Desfazer', run: () => void mutate(api.post(`/pages/${page.id}/restore`), 'pages') });
-  }
-
   async function restore(versionId: string) {
     // o que estiver pendente precisa chegar ao servidor antes
     await saver.flush();
@@ -196,7 +188,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
           <nav className="crumbs" aria-label="Caminho">
             {trail.map((a) => (
               <Link key={a.id} to={`/p/${a.id}`}>
-                {untitled(a.title)}
+                {pageLabel(a)}
               </Link>
             ))}
           </nav>
@@ -225,9 +217,9 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
         <button className={`btn ${studying ? 'primary' : ''}`} onClick={() => (studying ? stopTimer(running!.id) : startTimer({ pageId: page.id, topicId: draft.topicId, sourceId: draft.sourceId }))}>
           {studying ? <Stop weight="fill" /> : <Play weight="fill" />} {studying ? 'Parar' : 'Estudar'}
         </button>
-        <ConfirmButton className="btn ghost icon" title="Mover para a lixeira" onConfirm={() => void trash().catch((e) => toast(e.message))}>
+        <button className="btn ghost icon" title="Excluir página" onClick={() => setDeleting({ id: page.id, title: draft.title })}>
           <Trash />
-        </ConfirmButton>
+        </button>
       </header>
 
       {saveState === 'conflict' && (
@@ -244,7 +236,10 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
 
       <div className="scroll">
         <div className={`page-head canvas-wrap width-${draft.width}`}>
-          <input className="page-title" value={draft.title} placeholder="Sem título" autoFocus={isNew} onChange={(e) => set('title', e.target.value)} />
+          <div className="title-row">
+            <IconButton value={draft.icon} onChange={(v) => set('icon', v)} />
+            <input className="page-title" value={draft.title} placeholder="Sem título" autoFocus={isNew} onChange={(e) => set('title', e.target.value)} />
+          </div>
           <div className="props">
             <TopicSelect value={draft.topicId} onChange={(v) => set('topicId', v)} />
             <StatusSelect value={draft.status} onChange={(v) => set('status', v)} />
@@ -253,7 +248,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
               <option value="">Na raiz</option>
               {possibleParents(pages, page.id).map((p) => (
                 <option key={p.id} value={p.id}>
-                  Dentro de {[...ancestors(pages, p.parentId), p].map((a) => untitled(a.title)).join(' / ')}
+                  Dentro de {[...ancestors(pages, p.parentId), p].map(pageLabel).join(' / ')}
                 </option>
               ))}
             </select>
@@ -273,9 +268,14 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
           <section className={`backlinks canvas-wrap width-${draft.width}`}>
             <h3>Subpáginas</h3>
             {children.map((c) => (
-              <button key={c.id} onClick={() => navigate(`/p/${c.id}`)}>
-                <FileText /> {untitled(c.title)}
-              </button>
+              <div key={c.id} className="subpage-row">
+                <button onClick={() => navigate(`/p/${c.id}`)}>
+                  {c.icon ? <b className="emoji">{c.icon}</b> : <FileText />} {untitled(c.title)}
+                </button>
+                <button className="subpage-delete" title="Excluir subpágina" onClick={() => setDeleting(c)}>
+                  <Trash />
+                </button>
+              </div>
             ))}
           </section>
         )}
@@ -285,13 +285,14 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
             <h3>Citada em</h3>
             {backlinks.map((b) => (
               <button key={b.id} onClick={() => navigate(`/p/${b.id}`)}>
-                <ArrowBendUpLeft /> {untitled(b.title)}
+                <ArrowBendUpLeft /> {pageLabel({ title: b.title, icon: pages.find((p) => p.id === b.id)?.icon })}
               </button>
             ))}
           </section>
         )}
       </div>
 
+      {deleting && <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} />}
       {card && <CardDialog pageId={page.id} initial={card} onClose={() => setCard(null)} />}
       {dialog === 'generate' && (
         <GenerateDialog

@@ -28,7 +28,7 @@ function Snippet({ text }: { text: string }) {
   );
 }
 
-const NAV: [string, string][] = [['Ir para Hoje', '/'], ['Ir para Agenda', '/agenda'], ['Ir para Tarefas', '/tarefas'], ['Ir para Revisar', '/revisar'], ['Ir para Páginas', '/paginas'], ['Ir para Fontes', '/fontes'], ['Ir para Áreas', '/areas'], ['Ir para Cartões', '/cartoes']];
+const NAV: [string, string][] = [['Ir para Hoje', '/'], ['Ir para Agenda', '/agenda'], ['Ir para Tarefas', '/tarefas'], ['Ir para Revisar', '/revisar'], ['Ir para Páginas', '/paginas'], ['Ir para Fontes', '/fontes'], ['Ir para Áreas', '/areas'], ['Ir para Cartões', '/cartoes'], ['Ir para o Cofre', '/cofre']];
 
 export function Palette({ onClose, onCapture }: { onClose: () => void; onCapture: () => void }) {
   const [text, setText] = useState('');
@@ -52,9 +52,13 @@ export function Palette({ onClose, onCapture }: { onClose: () => void; onCapture
   });
 
   const go = (path: string) => () => navigate(path);
+  const mark = (id: string) => {
+    const icon = pages.find((p) => p.id === id)?.icon;
+    return icon ? <b className="emoji">{icon}</b> : <FileText />;
+  };
   const found = debounced
-    ? (search.data ?? []).map((h) => ({ key: h.id, icon: <FileText />, label: untitled(h.title), snippet: h.snippet, run: go(`/p/${h.id}`) }))
-    : pages.slice(0, 7).map((p) => ({ key: p.id, icon: <FileText />, label: untitled(p.title), snippet: '', run: go(`/p/${p.id}`) }));
+    ? (search.data ?? []).map((h) => ({ key: h.id, icon: mark(h.id), label: untitled(h.title), snippet: h.snippet, run: go(`/p/${h.id}`) }))
+    : pages.slice(0, 7).map((p) => ({ key: p.id, icon: mark(p.id), label: untitled(p.title), snippet: '', run: go(`/p/${p.id}`) }));
   const q = text.trim().toLowerCase();
   const items = [
     ...found,

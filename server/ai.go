@@ -92,6 +92,12 @@ func parseDocument(raw string) (string, []DocBlock, error) {
 	if err := json.Unmarshal([]byte(raw), &out); err != nil {
 		return "", nil, fmt.Errorf("resposta inválida do modelo: %w", err)
 	}
+	// o botão "Gerar" não busca imagens: um endereço inventado pelo modelo não vira pedido do servidor
+	for _, b := range out.Blocks {
+		if b.Kind == "image" {
+			return "", nil, errors.New("resposta inválida do modelo: o botão Gerar não aceita imagens")
+		}
+	}
 	if err := validateDoc(out.Blocks); err != nil {
 		return "", nil, fmt.Errorf("resposta inválida do modelo: %w", err)
 	}

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -12,6 +14,7 @@ import (
 type PageMeta struct {
 	ID        string   `json:"id"`
 	Title     string   `json:"title"`
+	Icon      string   `json:"icon"`
 	ParentID  *string  `json:"parentId"`
 	TopicID   *string  `json:"topicId"`
 	SourceID  *string  `json:"sourceId"`
@@ -36,14 +39,14 @@ type Ref struct {
 	Title string `json:"title"`
 }
 
-const metaCols = `p.id, p.title, p.parent_id, p.topic_id, p.source_id, p.status, p.tags, p.version, p.created_at, p.updated_at, p.deleted_at,
+const metaCols = `p.id, p.title, p.icon, p.parent_id, p.topic_id, p.source_id, p.status, p.tags, p.version, p.created_at, p.updated_at, p.deleted_at,
   (SELECT COUNT(*) FROM cards c WHERE c.page_id = p.id)`
 
 type scanner interface{ Scan(...any) error }
 
 func scanMeta(s scanner, m *PageMeta, extra ...any) error {
 	var tags string
-	dest := append([]any{&m.ID, &m.Title, &m.ParentID, &m.TopicID, &m.SourceID, &m.Status, &tags, &m.Version, &m.CreatedAt, &m.UpdatedAt, &m.DeletedAt, &m.CardCount}, extra...)
+	dest := append([]any{&m.ID, &m.Title, &m.Icon, &m.ParentID, &m.TopicID, &m.SourceID, &m.Status, &tags, &m.Version, &m.CreatedAt, &m.UpdatedAt, &m.DeletedAt, &m.CardCount}, extra...)
 	if err := s.Scan(dest...); err != nil {
 		return err
 	}
@@ -76,7 +79,9 @@ func (s *server) getPage(id string) (*Page, error) {
 }
 
 type pageInput struct {
-	Title    string          `json:"title"`
+	Title string `json:"title"`
+	// ausente no pedido = não mexer (um app antigo salvando a página não apaga o ícone)
+	Icon     *string         `json:"icon"`
 	ParentID *string         `json:"parentId"`
 	TopicID  *string         `json:"topicId"`
 	SourceID *string         `json:"sourceId"`
@@ -94,6 +99,9 @@ func (in *pageInput) normalize() error {
 	if in.Width == "" {
 		in.Width = "wide"
 	}
+	if err := cleanIcon(in.Icon); err != nil {
+		return err
+	}
 	if len(in.Blocks) == 0 {
 		in.Blocks = json.RawMessage(`[]`)
 	}
@@ -110,6 +118,18 @@ func (in *pageInput) normalize() error {
 		}
 	}
 	in.Tags = tags
+	return nil
+}
+
+// cleanIcon aceita um emoji (que pode juntar vários códigos) ou vazio.
+func cleanIcon(icon *string) error {
+	if icon == nil {
+		return nil
+	}
+	*icon = strings.TrimSpace(*icon)
+	if utf8.RuneCountInString(*icon) > 16 || strings.ContainsFunc(*icon, unicode.IsControl) {
+		return fiber.NewError(fiber.StatusBadRequest, "ícone inválido: use um emoji")
+	}
 	return nil
 }
 
@@ -179,7 +199,7 @@ func (s *server) pageRoutes(r fiber.Router) {
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec(`UPDATE pages SET parent_id=? WHERE id=?`, in.ParentID, id); err != nil {
+			if _, err := tx.Exec(`UPDATE pages SET parent_id=?, icon=COALESCE(?, icon) WHERE id=?`, in.ParentID, in.Icon, id); err != nil {
 				return err
 			}
 			return index(tx, id, &in)
@@ -230,8 +250,8 @@ func (s *server) pageRoutes(r fiber.Router) {
 			if err := keepVersion(tx, id, old, content{title: in.Title, width: in.Width, blocks: string(in.Blocks)}, now); err != nil {
 				return err
 			}
-			if _, err := tx.Exec(`UPDATE pages SET title=?, parent_id=?, topic_id=?, source_id=?, status=?, tags=?, width=?, blocks=?, version=version+1, updated_at=?
-				WHERE id=?`, in.Title, in.ParentID, in.TopicID, in.SourceID, in.Status, string(tags), in.Width, string(in.Blocks), now, id); err != nil {
+			if _, err := tx.Exec(`UPDATE pages SET title=?, icon=COALESCE(?, icon), parent_id=?, topic_id=?, source_id=?, status=?, tags=?, width=?, blocks=?, version=version+1, updated_at=?
+				WHERE id=?`, in.Title, in.Icon, in.ParentID, in.TopicID, in.SourceID, in.Status, string(tags), in.Width, string(in.Blocks), now, id); err != nil {
 				return err
 			}
 			return index(tx, id, &in)
@@ -272,11 +292,38 @@ func (s *server) pageRoutes(r fiber.Router) {
 			}
 			return c.SendStatus(fiber.StatusNoContent)
 		}
-		return affected(s.db.Exec(`UPDATE pages SET deleted_at=? WHERE id=? AND deleted_at IS NULL`, nowMs(), c.Params("id")))(c)
+		query := `UPDATE pages SET deleted_at=? WHERE id=? AND deleted_at IS NULL`
+		args := []any{nowMs(), c.Params("id")}
+		if c.Query("subpages") == "1" {
+			// só desce por páginas fora da lixeira: é a árvore que a pessoa está vendo
+			query = `WITH RECURSIVE tree(id) AS (
+				SELECT id FROM pages WHERE id=? AND deleted_at IS NULL
+				UNION SELECT p.id FROM pages p JOIN tree t ON p.parent_id = t.id WHERE p.deleted_at IS NULL)
+				UPDATE pages SET deleted_at=? WHERE id IN (SELECT id FROM tree)`
+			args = []any{c.Params("id"), nowMs()}
+		}
+		return affected(s.db.Exec(query, args...))(c)
 	})
 
+	// Restaura a página e as subpáginas que foram para a lixeira junto com ela
+	// (mesmo instante de exclusão).
 	r.Post("/pages/:id/restore", func(c *fiber.Ctx) error {
-		return affected(s.db.Exec(`UPDATE pages SET deleted_at=NULL WHERE id=?`, c.Params("id")))(c)
+		id := c.Params("id")
+		err := s.tx(func(tx *sql.Tx) error {
+			var deletedAt sql.NullInt64
+			if err := tx.QueryRow(`SELECT deleted_at FROM pages WHERE id=?`, id).Scan(&deletedAt); err != nil {
+				return err
+			}
+			_, err := tx.Exec(`WITH RECURSIVE tree(id) AS (
+				SELECT ?
+				UNION SELECT p.id FROM pages p JOIN tree t ON p.parent_id = t.id WHERE p.deleted_at = ?)
+				UPDATE pages SET deleted_at=NULL WHERE id IN (SELECT id FROM tree)`, id, deletedAt)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		return c.SendStatus(fiber.StatusNoContent)
 	})
 
 	r.Get("/search", func(c *fiber.Ctx) error {

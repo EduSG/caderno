@@ -2,7 +2,8 @@ import { Copy, DotsSixVertical, Image as ImageIcon, PencilLine, TextAa, Trash } 
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api } from '../api/client';
 import type { Block, BlockType, Width } from '../api/types';
-import { bottom, clampRect, COLS, MIN_H, moveBlock, placeBeside, readingOrder, resizeHeight, ROW, settle } from '../lib/layout';
+import { imageFiles, hasOwnText } from '../lib/images';
+import { bottom, clampRect, COLS, dropRect, MIN_H, moveBlock, placeBeside, readingOrder, resizeHeight, ROW, settle } from '../lib/layout';
 import { toast } from '../ui/toast';
 import type { EditorActions } from './context';
 import { DrawingBlock } from './DrawingBlock';
@@ -40,6 +41,8 @@ export function Canvas({ blocks, width, actions, update }: Props) {
   const [size, setSize] = useState(0);
   const [drag, setDrag] = useState<{ id: string; preview: Block[] } | null>(null);
   const [focusId, setFocusId] = useState('');
+  /** onde a imagem arrastada vai cair */
+  const [dropAt, setDropAt] = useState<{ x: number; y: number; w: number } | null>(null);
   const [drawingId, setDrawingId] = useState('');
   const undo = useRef<(() => void)[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -101,6 +104,92 @@ export function Canvas({ blocks, width, actions, update }: Props) {
       toast(`Não foi possível enviar a imagem: ${(e as Error).message}`);
     }
   }
+
+  /** coluna e linha sob o ponteiro, ou null fora da grade (ou em tela estreita) */
+  function cellAt(clientX: number, clientY: number) {
+    const box = root.current!.getBoundingClientRect();
+    if (narrow || clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) return null;
+    return { col: Math.floor((clientX - box.left) / colW), row: Math.max(0, Math.floor((clientY - box.top) / ROW) - 2) };
+  }
+
+  /** envia as imagens e as coloca em sequência, a partir do ponto, do bloco âncora ou do fim */
+  async function addImages(files: File[], at: { cell?: ReturnType<typeof cellAt>; below?: string }) {
+    const added: Block[] = [];
+    for (const file of files) await uploadAndAdd(file, (assetId) => added.push(newBlock('image', { assetId, caption: '' })));
+    if (!added.length) return;
+    remember();
+    update((list) => {
+      let next = list;
+      let anchor = list.find((b) => b.id === at.below);
+      for (const block of added) {
+        let rect;
+        if (anchor) rect = dropRect(next, anchor.x + Math.floor(Math.max(anchor.w, 8) / 2), anchor.y + anchor.h, Math.max(anchor.w, 8));
+        else if (at.cell) rect = dropRect(next, at.cell.col, at.cell.row, block.w);
+        else rect = { x: 0, y: bottom(next) + (next.length ? 1 : 0), w: COLS };
+        next = moveBlock([...next, { ...block, x: rect.x, y: rect.y, w: rect.w }], block.id, {});
+        anchor = next.find((b) => b.id === block.id);
+      }
+      return next;
+    });
+    setFocusId(added.at(-1)!.id);
+    requestAnimationFrame(() => root.current?.querySelector(`[data-block="${added.at(-1)!.id}"]`)?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  // Colar e soltar são ouvidos na janela: sem nada focado o evento não passa pela
+  // página, e na captura chegamos antes do editor de texto e do navegador.
+  const handlers = useRef({ cellAt, addImages });
+  handlers.current = { cellAt, addImages };
+  useEffect(() => {
+    const dialogOpen = () => !!document.querySelector('dialog[open]');
+    // o Excalidraw em edição trata as próprias imagens
+    const inDrawing = (target: EventTarget | null) => target instanceof Element && !!target.closest('.drawing.editing');
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+
+    const paste = (e: ClipboardEvent) => {
+      const files = e.clipboardData ? imageFiles(e.clipboardData) : [];
+      if (!files.length || dialogOpen()) return;
+      if (inDrawing(e.target) || inDrawing(document.activeElement) || document.querySelector('.drawing.fullscreen, .drawing.editing:hover')) return;
+      const target = e.target instanceof Element ? e.target : null;
+      const writing = !!target?.closest('input, textarea, [contenteditable="true"]');
+      if (writing && hasOwnText(e.clipboardData!.getData('text/plain'), files)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void handlers.current.addImages(files, { below: target?.closest<HTMLElement>('[data-block]')?.dataset.block });
+    };
+    const over = (e: DragEvent) => {
+      if (!hasFiles(e) || inDrawing(e.target)) return setDropAt(null);
+      // sem isto o navegador abriria o arquivo no lugar do caderno
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer!.dropEffect = dialogOpen() ? 'none' : 'copy';
+      const cell = dialogOpen() ? null : handlers.current.cellAt(e.clientX, e.clientY);
+      const rect = cell && dropRect(blocksRef.current, cell.col, cell.row, COLS / 2);
+      setDropAt((cur) => (cur && rect && cur.x === rect.x && cur.y === rect.y ? cur : rect));
+    };
+    const leave = (e: DragEvent) => {
+      if (!e.relatedTarget) setDropAt(null);
+    };
+    const drop = (e: DragEvent) => {
+      setDropAt(null);
+      if (!hasFiles(e) || inDrawing(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (dialogOpen()) return;
+      const files = imageFiles(e.dataTransfer!);
+      if (!files.length) return toast('Só dá para soltar imagens: PNG, JPEG, GIF ou WebP.');
+      void handlers.current.addImages(files, { cell: handlers.current.cellAt(e.clientX, e.clientY) });
+    };
+    window.addEventListener('paste', paste, true);
+    window.addEventListener('dragover', over, true);
+    window.addEventListener('dragleave', leave, true);
+    window.addEventListener('drop', drop, true);
+    return () => {
+      window.removeEventListener('paste', paste, true);
+      window.removeEventListener('dragover', over, true);
+      window.removeEventListener('dragleave', leave, true);
+      window.removeEventListener('drop', drop, true);
+    };
+  }, []);
 
   function addBlock(type: BlockType, anchorId: string, where: 'beside' | 'below') {
     const create = (data?: Record<string, any>) => {
@@ -215,22 +304,14 @@ export function Canvas({ blocks, width, actions, update }: Props) {
   const ordered = narrow ? readingOrder(shown) : shown;
 
   return (
-    <div
-      className={`canvas-wrap width-${width}`}
-      onPaste={(e) => {
-        const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
-        // o Excalidraw trata a própria área de transferência
-        if (!file || (e.target as HTMLElement).closest('.drawing')) return;
-        e.preventDefault();
-        void uploadAndAdd(file, (assetId) => atEnd(newBlock('image', { assetId, caption: '' })));
-      }}
-    >
+    <div className={`canvas-wrap width-${width}`}>
       <div
         ref={root}
         className={`canvas ${drag ? 'dragging' : ''} ${narrow ? 'stacked' : ''}`}
         style={narrow ? undefined : { height: bottom(shown) * ROW + 160, backgroundSize: `${colW}px ${ROW * 3}px` }}
         onDoubleClick={(e) => !narrow && e.target === e.currentTarget && createAt(e.clientX, e.clientY)}
       >
+        {dropAt && <div className="drop-ghost" style={{ left: dropAt.x * colW + GUTTER / 2, top: dropAt.y * ROW, width: dropAt.w * colW - GUTTER }} />}
         {size > 0 &&
           // a ordem no DOM precisa ser estável: reordenar remontaria os editores
           (narrow ? ordered : blocks.map((b) => shown.find((s) => s.id === b.id)!)).map((b) => (
@@ -289,7 +370,7 @@ export function Canvas({ blocks, width, actions, update }: Props) {
         <button onClick={() => withImage((assetId) => atEnd(newBlock('image', { assetId, caption: '' })))}>
           <ImageIcon /> Imagem
         </button>
-        {!narrow && <span>Duplo clique em um espaço vazio cria um texto ali.</span>}
+        {!narrow && <span>Duplo clique em um espaço vazio cria um texto ali. Imagens podem ser coladas (Ctrl+V) ou arrastadas.</span>}
       </div>
       <input
         ref={fileInput}
@@ -337,7 +418,7 @@ function BlockFrame(props: {
   }, [measured, block.data.minH]);
 
   return (
-    <div className={`block block-${block.type} ${props.dragging ? 'is-dragging' : ''} ${props.editingDrawing ? 'is-editing' : ''}`} style={props.style}>
+    <div data-block={block.id} className={`block block-${block.type} ${props.dragging ? 'is-dragging' : ''} ${props.editingDrawing ? 'is-editing' : ''}`} style={props.style}>
       <div className="block-tools">
         {!narrow && (
           <button className="grip" title="Arrastar" onPointerDown={(e) => props.onDrag(e, block.id, 'move')}>

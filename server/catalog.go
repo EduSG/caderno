@@ -7,11 +7,13 @@ import (
 )
 
 type Topic struct {
-	ID                string `json:"id"`
-	Name              string `json:"name"`
-	Color             string `json:"color"`
-	WeeklyGoalMinutes int    `json:"weeklyGoalMinutes"`
-	Archived          bool   `json:"archived"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Color string `json:"color"`
+	// ausente no pedido = não mexer
+	Icon              *string `json:"icon"`
+	WeeklyGoalMinutes int     `json:"weeklyGoalMinutes"`
+	Archived          bool    `json:"archived"`
 }
 
 type Source struct {
@@ -36,9 +38,9 @@ type View struct {
 
 func (s *server) catalogRoutes(r fiber.Router) {
 	r.Get("/topics", func(c *fiber.Ctx) error {
-		return list(s, c, `SELECT id,name,color,weekly_goal_minutes,archived FROM topics ORDER BY name COLLATE NOCASE`,
+		return list(s, c, `SELECT id,name,color,icon,weekly_goal_minutes,archived FROM topics ORDER BY name COLLATE NOCASE`,
 			func(sc scanner, t *Topic) error {
-				return sc.Scan(&t.ID, &t.Name, &t.Color, &t.WeeklyGoalMinutes, &t.Archived)
+				return sc.Scan(&t.ID, &t.Name, &t.Color, &t.Icon, &t.WeeklyGoalMinutes, &t.Archived)
 			})
 	})
 	saveTopic := func(c *fiber.Ctx) error {
@@ -46,13 +48,19 @@ func (s *server) catalogRoutes(r fiber.Router) {
 		if err := c.BodyParser(&t); err != nil || t.Name == "" {
 			return fiber.NewError(fiber.StatusBadRequest, "nome é obrigatório")
 		}
+		if err := cleanIcon(t.Icon); err != nil {
+			return err
+		}
 		if id := c.Params("id"); id != "" {
-			return affected(s.db.Exec(`UPDATE topics SET name=?,color=?,weekly_goal_minutes=?,archived=? WHERE id=?`,
-				t.Name, t.Color, t.WeeklyGoalMinutes, t.Archived, id))(c)
+			return affected(s.db.Exec(`UPDATE topics SET name=?,color=?,icon=COALESCE(?,icon),weekly_goal_minutes=?,archived=? WHERE id=?`,
+				t.Name, t.Color, t.Icon, t.WeeklyGoalMinutes, t.Archived, id))(c)
 		}
 		t.ID = newID()
-		if _, err := s.db.Exec(`INSERT INTO topics (id,name,color,weekly_goal_minutes,created_at) VALUES (?,?,?,?,?)`,
-			t.ID, t.Name, t.Color, t.WeeklyGoalMinutes, nowMs()); err != nil {
+		if t.Icon == nil {
+			t.Icon = new(string)
+		}
+		if _, err := s.db.Exec(`INSERT INTO topics (id,name,color,icon,weekly_goal_minutes,created_at) VALUES (?,?,?,?,?,?)`,
+			t.ID, t.Name, t.Color, *t.Icon, t.WeeklyGoalMinutes, nowMs()); err != nil {
 			return err
 		}
 		return c.Status(fiber.StatusCreated).JSON(t)

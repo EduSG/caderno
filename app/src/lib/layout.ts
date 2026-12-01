@@ -76,6 +76,17 @@ export const bottom = (blocks: Block[]) => blocks.reduce((m, b) => Math.max(m, b
 export const readingOrder = (blocks: Block[]) => [...blocks].sort(byPosition);
 
 /**
+ * Onde cai algo solto em (x, y). Se o ponto estiver dentro de um bloco, o novo
+ * vai para baixo dele; o que vier depois é empurrado por `moveBlock`.
+ */
+export function dropRect(blocks: Block[], x: number, y: number, w: number): Rect {
+  const rect = clampRect({ x: x - Math.floor(w / 2), y, w, h: MIN_H });
+  const covering = () => blocks.find((b) => sharesColumns(b, rect) && b.y <= rect.y && b.y + b.h > rect.y);
+  for (let hit = covering(); hit; hit = covering()) rect.y = hit.y + hit.h;
+  return rect;
+}
+
+/**
  * Coloca `added` ao lado do bloco `anchorId`. Usa o espaço livre à direita se
  * houver; senão divide a largura do bloco âncora com o novo.
  */

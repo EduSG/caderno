@@ -1,4 +1,4 @@
-import { Books, CalendarBlank, CalendarDots, CardsThree, CirclesFour, ClockCounterClockwise, FileText, GearSix, Kanban, List, MagnifyingGlass, Play, Plus, Repeat, Stop, Trash } from '@phosphor-icons/react';
+import { Books, CalendarBlank, CalendarDots, CardsThree, CirclesFour, ClockCounterClockwise, FileText, GearSix, Kanban, List, LockKey, MagnifyingGlass, Play, Plus, Repeat, Stop, Trash } from '@phosphor-icons/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useBackupStatus, useDueCards, usePages, useSessions, useTasks, useTopics } from '../api/queries';
@@ -6,7 +6,7 @@ import { dueState } from '../lib/planner';
 import { QuickCapture } from './QuickCapture';
 import { startTimer, stopTimer, useNewPage, useNow } from '../lib/actions';
 import { clock, untitled } from '../lib/format';
-import { TopicDot } from './common';
+import { PageMark } from './common';
 import { Palette } from './Palette';
 import { PageTree } from './PageTree';
 
@@ -107,6 +107,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {link('/fontes', <Books />, 'Fontes')}
           {link('/areas', <CirclesFour />, 'Áreas')}
           {link('/cartoes', <CardsThree />, 'Cartões')}
+          {link('/cofre', <LockKey />, 'Cofre')}
         </nav>
         <div className="recent">
           {pages.length > 0 && (
@@ -116,7 +117,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           {pages.slice(0, 5).map((p) => (
             <NavLink key={p.id} to={`/p/${p.id}`}>
-              <TopicDot id={p.topicId} name={false} />
+              <PageMark page={p} />
               <span>{untitled(p.title)}</span>
             </NavLink>
           ))}

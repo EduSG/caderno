@@ -84,6 +84,14 @@ Feito para quem divide a semana entre mais de um trabalho: cada trabalho vira um
 
 Cronômetro de estudo ligado a área, página, livro ou tarefa. Metas da semana, dias seguidos, mapa do último ano, livros e cursos em andamento e o que ficou parado há mais de 14 dias.
 
+## Cofre de senhas
+
+Guarde suas senhas protegidas por uma senha mestra. Tudo é cifrado no próprio app (AES-256-GCM, chave
+derivada por PBKDF2-SHA256 com 600 mil iterações) antes de ir para o banco: o arquivo `caderno.db` e os
+backups têm só o texto cifrado. Tranca ao sair da tela ou após 5 minutos parado, copia a senha e a
+tira da área de transferência em 30 s, e tem gerador de senhas. O cofre fica fora da busca, do MCP e da
+exportação. **A senha mestra não pode ser recuperada:** se esquecer, só dá para apagar o cofre.
+
 ## Agentes e IA (opcional)
 
 - **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto e diagramas do Excalidraw.

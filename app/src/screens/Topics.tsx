@@ -1,14 +1,16 @@
-import { CirclesFour, PencilSimple, Play, Plus } from '@phosphor-icons/react';
+import { CirclesFour, PencilSimple, Play, Plus, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { refresh, usePages, useSessions, useTopics } from '../api/queries';
 import type { Topic } from '../api/types';
-import { mutate, startTimer, useNow } from '../lib/actions';
+import { startTimer, useNow } from '../lib/actions';
 import { ago, hours, STATUS, STATUS_ORDER, TOPIC_COLORS } from '../lib/format';
 import { duration, weekStart } from '../lib/stats';
-import { Empty, Header } from '../ui/common';
-import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
+import { Empty, Header, TopicMark } from '../ui/common';
+import { IconGrid } from '../ui/Icons';
+import { toast } from '../ui/toast';
+import { Dialog, Field, FormDialog } from '../ui/Dialog';
 
 export function Topics() {
   const now = useNow(60_000);
@@ -16,6 +18,7 @@ export function Topics() {
   const { data: pages = [] } = usePages();
   const { data: sessions = [] } = useSessions();
   const [editing, setEditing] = useState<Topic | null>(null);
+  const [deleting, setDeleting] = useState<Topic | null>(null);
   const monday = weekStart(now);
   const sum = (list: typeof sessions) => list.reduce((t, s) => t + duration(s, now), 0);
 
@@ -24,7 +27,7 @@ export function Topics() {
       <Header title="Áreas de estudo" icon={<CirclesFour weight="duotone" />}>
         <button
           className="btn primary"
-          onClick={() => setEditing({ id: '', name: '', color: TOPIC_COLORS[(topics?.length ?? 0) % TOPIC_COLORS.length]!, weeklyGoalMinutes: 0, archived: false })}
+          onClick={() => setEditing({ id: '', name: '', color: TOPIC_COLORS[(topics?.length ?? 0) % TOPIC_COLORS.length]!, icon: '', weeklyGoalMinutes: 0, archived: false })}
         >
           <Plus /> Nova área
         </button>
@@ -51,7 +54,7 @@ export function Topics() {
                   <tr key={t.id} className={t.archived ? 'archived' : ''}>
                     <td className="title-cell">
                       <Link to={`/paginas?area=${t.id}`} className="topic">
-                        <i style={{ background: t.color }} />
+                        <TopicMark topic={t} />
                         {t.name}
                       </Link>
                     </td>
@@ -77,6 +80,9 @@ export function Topics() {
                       <button className="btn ghost icon small" title="Editar" onClick={() => setEditing(t)}>
                         <PencilSimple />
                       </button>
+                      <button className="btn ghost icon small" title="Excluir área" onClick={() => setDeleting(t)}>
+                        <Trash />
+                      </button>
                     </td>
                   </tr>
                 );
@@ -85,12 +91,53 @@ export function Topics() {
           </table>
         )}
       </div>
-      {editing && <TopicForm topic={editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <TopicForm
+          topic={editing}
+          onClose={() => setEditing(null)}
+          onDelete={() => {
+            setDeleting(editing);
+            setEditing(null);
+          }}
+        />
+      )}
+      {deleting && <DeleteTopicDialog topic={deleting} pages={pages.filter((p) => p.topicId === deleting.id).length} onClose={() => setDeleting(null)} />}
     </>
   );
 }
 
-function TopicForm({ topic, onClose }: { topic: Topic; onClose: () => void }) {
+function DeleteTopicDialog({ topic, pages, onClose }: { topic: Topic; pages: number; onClose: () => void }) {
+  async function remove() {
+    onClose();
+    try {
+      await api.del(`/topics/${topic.id}`);
+    } catch (e) {
+      toast((e as Error).message);
+      return;
+    }
+    await refresh('topics', 'pages', 'sources', 'sessions', 'cards');
+    toast('Área excluída.');
+  }
+  return (
+    <Dialog title={`Excluir a área “${topic.name}”?`} onClose={onClose} className="delete-dialog">
+      <p>
+        {pages === 0 ? 'Nenhuma página usa esta área.' : pages === 1 ? '1 página fica sem área, mas não é excluída.' : `${pages} páginas ficam sem área, mas não são excluídas.`} Fontes e tempo
+        de estudo também são mantidos. A área e a meta semanal não podem ser recuperadas.
+      </p>
+      <footer>
+        <span className="spacer" />
+        <button className="btn ghost" autoFocus onClick={onClose}>
+          Cancelar
+        </button>
+        <button className="btn danger" onClick={() => void remove()}>
+          Excluir área
+        </button>
+      </footer>
+    </Dialog>
+  );
+}
+
+function TopicForm({ topic, onClose, onDelete }: { topic: Topic; onClose: () => void; onDelete: () => void }) {
   const [t, setT] = useState(topic);
   const set = (patch: Partial<Topic>) => setT((cur) => ({ ...cur, ...patch }));
   return (
@@ -104,15 +151,19 @@ function TopicForm({ topic, onClose }: { topic: Topic; onClose: () => void }) {
       }}
       danger={
         t.id && (
-          <ConfirmButton className="btn ghost danger" onConfirm={() => void mutate(api.del(`/topics/${t.id}`), 'topics', 'pages', 'sources', 'sessions').then(onClose)}>
+          <button type="button" className="btn ghost danger" onClick={onDelete}>
             Excluir
-          </ConfirmButton>
+          </button>
         )
       }
     >
       <Field label="Nome">
         <input value={t.name} required autoFocus onChange={(e) => set({ name: e.target.value })} />
       </Field>
+      <div className="field">
+        <span>Ícone {t.icon || '(opcional)'}</span>
+        <IconGrid value={t.icon} onChange={(icon) => set({ icon })} />
+      </div>
       <Field label="Meta semanal em horas (0 = sem meta)">
         <input type="number" min={0} max={100} step={0.5} value={t.weeklyGoalMinutes / 60} onChange={(e) => set({ weeklyGoalMinutes: Math.round(Number(e.target.value) * 60) })} />
       </Field>

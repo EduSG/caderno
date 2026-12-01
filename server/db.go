@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS templates (
   created_at INTEGER NOT NULL
 );
 
-` + plannerSchema + `
+` + plannerSchema + vaultSchema + `
 CREATE TABLE IF NOT EXISTS assets (
   id TEXT PRIMARY KEY,
   mime TEXT NOT NULL,

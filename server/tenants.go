@@ -114,6 +114,7 @@ func notebookApp(s *server) *fiber.App {
 	s.importRoutes(api)
 	s.exportRoutes(api)
 	s.plannerRoutes(api)
+	s.vaultRoutes(api)
 	api.Use(func(*fiber.Ctx) error { return fiber.ErrNotFound })
 	return app
 }

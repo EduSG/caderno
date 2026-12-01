@@ -17,6 +17,7 @@ import { PageView } from './screens/PageView';
 import { Review } from './screens/Review';
 import { Sources } from './screens/Sources';
 import { Today } from './screens/Today';
+import { Vault } from './screens/Vault';
 import { Topics } from './screens/Topics';
 import { Empty } from './ui/common';
 import { Shell } from './ui/Shell';
@@ -90,6 +91,7 @@ export function App() {
                 </Suspense>
               }
             />
+            <Route path="/cofre" element={<Vault />} />
             <Route path="/lixeira" element={<TrashScreen />} />
             <Route path="/ajustes/:secao?" element={<Settings onDisconnect={() => void disconnect()} />} />
             <Route path="*" element={<Empty>Página não encontrada.</Empty>} />

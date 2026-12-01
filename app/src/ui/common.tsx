@@ -14,12 +14,20 @@ export function Header({ title, icon, children }: { title: ReactNode; icon?: Rea
   );
 }
 
+/** O ícone da área ou, sem ícone, o quadradinho da cor dela. */
+export const TopicMark = ({ topic }: { topic: { color: string; icon: string } }) =>
+  topic.icon ? <b className="emoji">{topic.icon}</b> : <i style={{ background: topic.color }} />;
+
+/** Marca de uma página nas listas: o ícone dela ou o da área. */
+export const PageMark = ({ page }: { page: { icon: string; topicId: string | null } }) =>
+  page.icon ? <b className="emoji">{page.icon}</b> : <TopicDot id={page.topicId} name={false} />;
+
 export function TopicDot({ id, name = true }: { id: string | null; name?: boolean }) {
   const topic = useTopics().data?.find((t) => t.id === id);
   if (!topic) return <span className="muted">—</span>;
   return (
     <span className="topic">
-      <i style={{ background: topic.color }} />
+      <TopicMark topic={topic} />
       {name && topic.name}
     </span>
   );
@@ -32,6 +40,7 @@ export function TopicSelect({ value, onChange, empty = 'Sem área' }: { value: s
       <option value="">{empty}</option>
       {data.filter((t) => !t.archived || t.id === value).map((t) => (
         <option key={t.id} value={t.id}>
+          {t.icon && `${t.icon} `}
           {t.name}
         </option>
       ))}

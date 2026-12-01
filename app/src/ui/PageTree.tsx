@@ -1,10 +1,11 @@
-import { CaretDown, CaretRight, Plus, TreeStructure } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, Plus, Trash, TreeStructure } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { PageMeta } from '../api/types';
 import { useNewPage } from '../lib/actions';
 import { untitled } from '../lib/format';
 import { ancestors, buildTree, type TreeNode } from '../lib/tree';
+import { DeletePageDialog } from './DeletePage';
 
 const KEY = 'caderno.tree';
 
@@ -20,6 +21,7 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
   const [open, setOpen] = useState(load);
   const current = useLocation().pathname.match(/^\/p\/(.+)$/)?.[1];
   const newPage = useNewPage();
+  const [deleting, setDeleting] = useState<PageMeta | null>(null);
 
   function save(next: Set<string>) {
     setOpen(next);
@@ -61,6 +63,7 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
             <span className="tree-caret" />
           )}
           <NavLink to={`/p/${page.id}`}>
+            {page.icon && <b className="emoji">{page.icon}</b>}
             <span>{untitled(page.title)}</span>
           </NavLink>
           <button
@@ -72,6 +75,9 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
             }}
           >
             <Plus />
+          </button>
+          <button className="tree-add" title="Excluir página" onClick={() => setDeleting(page)}>
+            <Trash />
           </button>
         </div>
         {expanded && children.map((c) => row(c, depth + 1))}
@@ -86,6 +92,7 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
         <TreeStructure /> Todas as páginas
       </h4>
       {buildTree(pages).map((n) => row(n, 0))}
+      {deleting && <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} />}
     </>
   );
 }

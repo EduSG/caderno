@@ -1,11 +1,12 @@
-import { ArrowDown, ArrowUp, FileText, FloppyDisk, Kanban, Plus, Rows, X } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, FileText, FloppyDisk, Kanban, Plus, Rows, Trash, X } from '@phosphor-icons/react';
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { usePages, useSources, useTopics, useViews } from '../api/queries';
 import type { GroupBy, PageMeta, SortKey, Status, ViewConfig } from '../api/types';
 import { mutate, useNewPage } from '../lib/actions';
-import { ago, STATUS, STATUS_ORDER, untitled } from '../lib/format';
+import { ago, pageLabel, STATUS, STATUS_ORDER, untitled } from '../lib/format';
+import { DeletePageDialog } from '../ui/DeletePage';
 import { Empty, Header, SourceSelect, StatusSelect, TopicDot, TopicSelect } from '../ui/common';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
 
@@ -70,7 +71,7 @@ export function Library() {
       cfg.groupBy === 'status'
         ? STATUS_ORDER.map((s) => [s, STATUS[s]])
         : cfg.groupBy === 'topic'
-          ? [...topics.map((t) => [t.id, t.name] as [string, string]), ['', 'Sem área']]
+          ? [...topics.map((t) => [t.id, t.icon ? `${t.icon} ${t.name}` : t.name] as [string, string]), ['', 'Sem área']]
           : [...sources.map((s) => [s.id, s.title] as [string, string]), ['', 'Sem fonte']];
     const of = (p: PageMeta) => (cfg.groupBy === 'status' ? p.status : ((cfg.groupBy === 'topic' ? p.topicId : p.sourceId) ?? ''));
     return defs.map(([key, label]) => ({ key, label, rows: rows.filter((p) => of(p) === key) })).filter((g) => g.rows.length);
@@ -179,7 +180,10 @@ export function Library() {
 function Table({ groups, column }: { groups: { key: string; label: string; rows: PageMeta[] }[]; column: (k: SortKey, l: string, c?: string) => React.ReactNode }) {
   const navigate = useNavigate();
   const sources = useSources().data ?? [];
+  const [deleting, setDeleting] = useState<PageMeta | null>(null);
   return (
+    <>
+    {deleting && <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} />}
     <table className="table pages-table">
       <thead>
         <tr>
@@ -190,6 +194,7 @@ function Table({ groups, column }: { groups: { key: string; label: string; rows:
           <th className="opt">Tags</th>
           {column('cardCount', 'Cartões', 'num opt')}
           {column('updatedAt', 'Atualizada', 'num')}
+          <th />
         </tr>
       </thead>
       <tbody>
@@ -197,7 +202,7 @@ function Table({ groups, column }: { groups: { key: string; label: string; rows:
           <Fragment key={g.key}>
             {g.label && (
               <tr className="group">
-                <td colSpan={7}>
+                <td colSpan={8}>
                   {g.label} <span>{g.rows.length}</span>
                 </td>
               </tr>
@@ -206,7 +211,7 @@ function Table({ groups, column }: { groups: { key: string; label: string; rows:
               <tr key={p.id} onClick={() => navigate(`/p/${p.id}`)}>
                 <td className="title-cell">
                   <a href={`/p/${p.id}`} onClick={(e) => e.preventDefault()}>
-                    {untitled(p.title)}
+                    {pageLabel(p)}
                   </a>
                 </td>
                 <td>
@@ -219,12 +224,18 @@ function Table({ groups, column }: { groups: { key: string; label: string; rows:
                 <td className="opt muted">{p.tags.map((t) => `#${t}`).join(' ')}</td>
                 <td className="num opt">{p.cardCount || ''}</td>
                 <td className="num muted">{ago(p.updatedAt)}</td>
+                <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+                  <button className="btn ghost icon small" title="Excluir página" onClick={() => setDeleting(p)}>
+                    <Trash />
+                  </button>
+                </td>
               </tr>
             ))}
           </Fragment>
         ))}
       </tbody>
     </table>
+    </>
   );
 }
 
@@ -261,7 +272,7 @@ function Board({ rows, onNew }: { rows: PageMeta[]; onNew: (s: Status) => void }
             <div className="board-list">
               {list.map((p) => (
                 <article key={p.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', p.id)} onClick={() => navigate(`/p/${p.id}`)}>
-                  <strong>{untitled(p.title)}</strong>
+                  <strong>{pageLabel(p)}</strong>
                   <footer>
                     <TopicDot id={p.topicId} />
                     <span>{ago(p.updatedAt)}</span>

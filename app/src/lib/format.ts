@@ -8,6 +8,9 @@ export const TOPIC_COLORS = ['#7f9fc4', '#7fae92', '#c99a62', '#c27b74', '#a58bb
 
 export const untitled = (t: string) => t.trim() || 'Sem título';
 
+/** Título com o ícone na frente, para lugares que só aceitam texto. */
+export const pageLabel = (p: { title: string; icon?: string }) => (p.icon ? `${p.icon} ${untitled(p.title)}` : untitled(p.title));
+
 export function hours(ms: number): string {
   const min = Math.floor(ms / 60_000);
   if (min < 60) return `${min}min`;
