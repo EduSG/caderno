@@ -16,6 +16,7 @@ import './styles/base.css';
 import './styles/screens.css';
 import './styles/editor.css';
 import './styles/planner.css';
+import './styles/anim.css';
 import './styles/identity.css';
 import './styles/motion.css';
 import { initAppearance } from './lib/theme';

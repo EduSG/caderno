@@ -20,21 +20,22 @@ import (
 
 // Guia de estilo usado no prompt do botão e nas descrições das ferramentas MCP.
 const docFormatGuide = `Formato do documento:
-- blocks: lista em ordem de leitura. Cada bloco é {"kind":"text","markdown":"..."} ou {"kind":"drawing","elements":[...]}.
+- blocks: lista em ordem de leitura. Cada bloco é {"kind":"text","markdown":"..."}, {"kind":"drawing","elements":[...]} ou {"kind":"animation","animation":{...}} (ver Animações, abaixo).
 - width: "full" (padrão) ou "half". Dois blocos "half" seguidos ficam lado a lado: use para pôr um desenho ao lado do texto que ele explica.
 - markdown: títulos (##, ###), listas, listas de tarefas (- [ ]), tabelas, citações, **negrito**, ` + "`código`" + ` e blocos de código com linguagem (` + "```go" + `). Comece com um parágrafo curto de contexto; não repita o título da página.
-- elements: esqueleto do Excalidraw. Formas: {"type":"rectangle"|"ellipse"|"diamond","id":"a","x":0,"y":0,"width":180,"height":70,"label":{"text":"Nome"}}. Texto solto: {"type":"text","x":0,"y":0,"text":"..."}. Setas ligadas às formas: {"type":"arrow","x":180,"y":35,"start":{"id":"a"},"end":{"id":"b"},"label":{"text":"chama"}}. Linhas: {"type":"line","x":0,"y":0,"points":[[0,0],[200,0]]}.
-- Desenhos bonitos: um fluxo por desenho, da esquerda para a direita ou de cima para baixo; formas do mesmo nível com o mesmo tamanho (ex.: 180x70) e espaçamento regular (80 a 120 px); rótulos curtos; no máximo uns 25 elementos. Cores suaves com contorno escuro: "backgroundColor" entre "#a5d8ff", "#b2f2bb", "#ffec99", "#ffc9c9", "#d0bfff" com "fillStyle":"solid", e "strokeColor":"#1e1e1e". Destaque no máximo uma ideia com cor diferente.
-- Use desenhos quando eles explicam algo melhor que texto (arquitetura, fluxo, ciclo, comparação). Documentos de estudo bons: explicação curta, exemplo, armadilhas comuns e um resumo final.`
+- elements: esqueleto do Excalidraw. Formas: {"type":"rectangle"|"ellipse"|"diamond","id":"a","x":0,"y":0,"width":180,"height":70,"label":{"text":"Nome"}}. Texto solto: {"type":"text","x":0,"y":0,"text":"..."}. Setas ligadas às formas (a posição sai das formas; não precisa de x/y): {"type":"arrow","start":{"id":"a"},"end":{"id":"b"},"label":{"text":"chama"}}. Linhas: {"type":"line","x":0,"y":0,"points":[[0,0],[200,0]]}.
+- Desenhos bonitos: um fluxo por desenho, da esquerda para a direita ou de cima para baixo; formas do mesmo nível com o mesmo tamanho; não ponha uma forma com rótulo dentro de outra (o rótulo de fora fica escondido: use um texto solto como título da moldura) (ex.: 180x70) e espaçamento regular (80 a 120 px); rótulos curtos; no máximo uns 25 elementos. Cores suaves com contorno escuro: "backgroundColor" entre "#a5d8ff", "#b2f2bb", "#ffec99", "#ffc9c9", "#d0bfff" com "fillStyle":"solid", e "strokeColor":"#1e1e1e". Destaque no máximo uma ideia com cor diferente.
+- Use desenhos quando eles explicam algo melhor que texto (arquitetura, fluxo, ciclo, comparação). Documentos de estudo bons: explicação curta, exemplo, armadilhas comuns e um resumo final.` + animGuide
 
 type DocBlock struct {
-	Kind     string           `json:"kind" jsonschema:"text, drawing ou image"`
-	Markdown string           `json:"markdown,omitempty" jsonschema:"conteúdo em Markdown (só em kind=text)"`
-	Elements []map[string]any `json:"elements,omitempty" jsonschema:"esqueleto do Excalidraw (só em kind=drawing)"`
-	Width    string           `json:"width,omitempty" jsonschema:"full ou half"`
-	URL      string           `json:"url,omitempty" jsonschema:"endereço público da imagem (só em kind=image)"`
-	Data     string           `json:"data,omitempty" jsonschema:"imagem em base64, para imagens pequenas (só em kind=image)"`
-	Caption  string           `json:"caption,omitempty" jsonschema:"legenda (só em kind=image)"`
+	Kind      string           `json:"kind" jsonschema:"text, drawing, image ou animation"`
+	Markdown  string           `json:"markdown,omitempty" jsonschema:"conteúdo em Markdown (só em kind=text)"`
+	Elements  []map[string]any `json:"elements,omitempty" jsonschema:"esqueleto do Excalidraw (só em kind=drawing)"`
+	Width     string           `json:"width,omitempty" jsonschema:"full ou half"`
+	URL       string           `json:"url,omitempty" jsonschema:"endereço público da imagem (só em kind=image)"`
+	Data      string           `json:"data,omitempty" jsonschema:"imagem em base64, para imagens pequenas (só em kind=image)"`
+	Caption   string           `json:"caption,omitempty" jsonschema:"legenda (só em kind=image)"`
+	Animation map[string]any   `json:"animation,omitempty" jsonschema:"cena da animação: kind array, graph ou stack, e steps (só em kind=animation)"`
 
 	// preenchidos por resolveImages, depois de a imagem ser guardada
 	assetID    string
@@ -72,8 +73,15 @@ func validateDoc(blocks []DocBlock) error {
 			if b.assetID == "" && (b.URL == "") == (b.Data == "") {
 				return fmt.Errorf("bloco %d: a imagem precisa de url ou data (um dos dois)", i+1)
 			}
+		case "animation":
+			if b.Animation == nil {
+				return fmt.Errorf("bloco %d: falta o campo animation", i+1)
+			}
+			if err := validateAnimation(b.Animation); err != nil {
+				return fmt.Errorf("bloco %d: %w", i+1, err)
+			}
 		default:
-			return fmt.Errorf("bloco %d: kind deve ser text, drawing ou image", i+1)
+			return fmt.Errorf("bloco %d: kind deve ser text, drawing, image ou animation", i+1)
 		}
 		if b.Width != "" && b.Width != "full" && b.Width != "half" {
 			return fmt.Errorf("bloco %d: width deve ser full ou half", i+1)
@@ -90,15 +98,37 @@ func num(v any) float64 {
 	return f
 }
 
+// textRows estima a altura de um texto em Markdown, em linhas da grade (8 px).
+// Coeficientes ajustados com a altura que o app mediu em páginas reais: linha de
+// código ~2,8, título ~6,1, linha de texto ~3,8 (cerca de 7 caracteres por coluna).
+// Errar para mais deixa um vão embaixo que não some sozinho, então a conta é justa.
+func textRows(md string, cols int) int {
+	perLine := float64(cols) * 7
+	inCode := false
+	rows := 5.2
+	for _, l := range strings.Split(md, "\n") {
+		t := strings.TrimSpace(l)
+		switch {
+		case strings.HasPrefix(t, "```"):
+			inCode = !inCode
+		case inCode:
+			rows += 2.8
+		case strings.HasPrefix(t, "#"):
+			rows += 6.1
+		case t != "":
+			rows += 3.8 * math.Max(1, math.Ceil(float64(len([]rune(t)))/perLine))
+		}
+	}
+	return max(6, int(math.Round(rows)))
+}
+
 // estimatedRows é uma altura inicial; o app mede o texto de verdade ao abrir.
 func estimatedRows(b DocBlock, cols int) int {
 	if b.Kind == "text" {
-		chars := float64(cols) * 4.2 // caracteres por linha, aproximado
-		lines := 0
-		for _, l := range strings.Split(b.Markdown, "\n") {
-			lines += 1 + int(float64(len([]rune(l)))/chars)
-		}
-		return max(6, lines*3+2)
+		return textRows(b.Markdown, cols)
+	}
+	if b.Kind == "animation" {
+		return 58 // altura padrão do bloco no app; dá para redimensionar
 	}
 	if b.Kind == "image" {
 		if b.imgW <= 0 || b.imgH <= 0 {
@@ -110,8 +140,20 @@ func estimatedRows(b DocBlock, cols int) int {
 	}
 	minX, minY, maxX, maxY := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for _, el := range b.Elements {
+		if el["type"] == "arrow" && el["start"] != nil && el["end"] != nil {
+			continue // fica entre as formas que liga
+		}
 		x, y := num(el["x"]), num(el["y"])
 		w, h := math.Max(num(el["width"]), 40), math.Max(num(el["height"]), 20)
+		if t, ok := el["text"].(string); ok && el["type"] == "text" {
+			// texto solto não traz tamanho: ~11 px por caractere, 25 px por linha (fonte 20)
+			lines := strings.Split(t, "\n")
+			longest := 0
+			for _, l := range lines {
+				longest = max(longest, len([]rune(l)))
+			}
+			w, h = math.Max(w, float64(longest)*11), math.Max(h, float64(len(lines))*25)
+		}
 		minX, minY = math.Min(minX, x), math.Min(minY, y)
 		maxX, maxY = math.Max(maxX, x+w), math.Max(maxY, y+h)
 	}
@@ -130,10 +172,15 @@ func layoutDoc(blocks []DocBlock, startY int) []map[string]any {
 			data["markdown"] = b.Markdown
 		case "image":
 			data["assetId"], data["caption"] = b.assetID, b.Caption
+		case "animation":
+			data["anim"] = b.Animation
 		default:
-			data["skeleton"] = b.Elements
+			data["skeleton"] = routeArrows(b.Elements)
 		}
 		kind := b.Kind
+		if kind == "animation" {
+			kind = "anim"
+		}
 		return map[string]any{"id": newUUID(), "type": kind, "x": x, "y": y, "w": w, "h": h, "data": data}
 	}
 	y := startY
@@ -202,9 +249,19 @@ func (s *server) createDocPage(title, parentID string, tags []string, doc []DocB
 	return id, err
 }
 
+// replaceDoc troca todo o conteúdo da página pelo documento. A versão anterior
+// vai para o histórico, então dá para voltar pela tela de histórico.
+func (s *server) replaceDoc(id string, doc []DocBlock) error {
+	return s.writeDoc(id, doc, true)
+}
+
 // appendDoc acrescenta blocos ao fim de uma página. A versão sobe, então um
 // editor aberto nela verá o aviso de "alterada em outro lugar".
 func (s *server) appendDoc(id string, doc []DocBlock) error {
+	return s.writeDoc(id, doc, false)
+}
+
+func (s *server) writeDoc(id string, doc []DocBlock, replace bool) error {
 	if err := validateDoc(doc); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
@@ -214,10 +271,14 @@ func (s *server) appendDoc(id string, doc []DocBlock) error {
 			return err
 		}
 		var existing []json.RawMessage
-		if err := json.Unmarshal([]byte(raw), &existing); err != nil {
-			return err
+		start := 0
+		if !replace {
+			if err := json.Unmarshal([]byte(raw), &existing); err != nil {
+				return err
+			}
+			start = bottomOf(json.RawMessage(raw))
 		}
-		for _, b := range layoutDoc(doc, bottomOf(json.RawMessage(raw))) {
+		for _, b := range layoutDoc(doc, start) {
 			enc, _ := json.Marshal(b)
 			existing = append(existing, enc)
 		}
@@ -227,7 +288,13 @@ func (s *server) appendDoc(id string, doc []DocBlock) error {
 			return err
 		}
 		now := nowMs()
-		if err := keepVersion(tx, id, old, content{title: title, width: old.width, blocks: string(merged)}, now); err != nil {
+		// trocar tudo sempre guarda a versão anterior, mesmo dentro do intervalo
+		if replace && old.blocks != "[]" {
+			err = insertVersion(tx, id, old, "protecao", now)
+		} else {
+			err = keepVersion(tx, id, old, content{title: title, width: old.width, blocks: string(merged)}, now)
+		}
+		if err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`UPDATE pages SET blocks=?, version=version+1, updated_at=? WHERE id=?`, string(merged), now, id); err != nil {
@@ -257,6 +324,7 @@ func (s *server) pageMarkdown(id string) (string, error) {
 			Elements []map[string]any `json:"elements"`
 			Skeleton []map[string]any `json:"skeleton"`
 			Caption  string           `json:"caption"`
+			Anim     map[string]any   `json:"anim"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(raw), &blocks); err != nil {
@@ -306,6 +374,10 @@ func (s *server) pageMarkdown(id string) (string, error) {
 			parts = append(parts, "[desenho do Excalidraw com: "+strings.Join(labels, " · ")+"]")
 		case "image":
 			parts = append(parts, "[imagem: "+b.Data.Caption+"]")
+		case "anim":
+			if b.Data.Anim != nil {
+				parts = append(parts, animationSummary(b.Data.Anim))
+			}
 		}
 	}
 	return strings.Join(parts, "\n\n"), nil

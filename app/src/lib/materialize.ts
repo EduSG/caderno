@@ -1,6 +1,7 @@
 // Blocos escritos pelo Claude chegam como Markdown e esqueleto do Excalidraw
 // (ver server/document.go). Aqui viram conteúdo editável de verdade; a página
 // salva o resultado como qualquer outra edição.
+import { animText } from '../anim/types';
 import type { Block } from '../api/types';
 
 export const needsMaterialize = (blocks: Block[]) =>
@@ -44,6 +45,7 @@ export function pageText(blocks: Block[]): string {
       const labels = (b.data.elements ?? b.data.skeleton ?? []).map((e: any) => e.text || e.label?.text || '').filter(Boolean);
       if (labels.length) parts.push(`[desenho: ${labels.join(' · ')}]`);
     }
+    if (b.type === 'anim' && b.data.anim) parts.push(`[animação: ${animText(b.data.anim)}]`);
   }
   return parts.join('\n\n').trim();
 }

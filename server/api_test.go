@@ -21,11 +21,12 @@ func testApp(t *testing.T) requester {
 }
 
 type harness struct {
-	ai   *aiService
-	do   requester
-	auth *auth
-	app  *fiber.App
-	dir  string
+	ai    *aiService
+	do    requester
+	auth  *auth
+	app   *fiber.App
+	dir   string
+	books *notebooks
 }
 
 func testAppAuth(t *testing.T, cfg authConfig) (requester, *auth) {
@@ -65,7 +66,7 @@ func newHarness(t *testing.T, cfg authConfig) harness {
 		out, _ := io.ReadAll(res.Body)
 		return res.StatusCode, out
 	}
-	return harness{ai: ai, do: do, auth: a, app: app, dir: dir}
+	return harness{ai: ai, do: do, auth: a, app: app, dir: dir, books: books}
 }
 
 func expect(t *testing.T, got, want int, body []byte) {

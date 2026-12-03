@@ -58,6 +58,7 @@ type exportBlock struct {
 		Files    map[string]json.RawMessage `json:"files"`
 		AssetID  string                     `json:"assetId"`
 		Caption  string                     `json:"caption"`
+		Anim     map[string]any             `json:"anim"`
 	} `json:"data"`
 }
 
@@ -200,6 +201,11 @@ func (s *server) exportMarkdown() ([]byte, error) {
 					if json.Unmarshal(raw, &el) == nil && !el.IsDeleted && el.CustomData.Code != "" {
 						parts = append(parts, codeFence(el.CustomData.Code, el.CustomData.Lang))
 					}
+				}
+			case "anim":
+				// o Obsidian não toca a animação: sai o código e o roteiro dos passos
+				if b.Data.Anim != nil {
+					parts = append(parts, animationSummary(b.Data.Anim))
 				}
 			case "image":
 				name, done := assets[b.Data.AssetID]

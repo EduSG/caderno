@@ -56,7 +56,8 @@ func extract(blocks json.RawMessage) (text string, links []string) {
 					Text string `json:"text"`
 				} `json:"label"`
 			} `json:"skeleton"`
-			Caption  string `json:"caption"`
+			Caption  string         `json:"caption"`
+			Anim     map[string]any `json:"anim"`
 			Elements []struct {
 				Text       string `json:"text"`
 				CustomData struct {
@@ -94,6 +95,9 @@ func extract(blocks json.RawMessage) (text string, links []string) {
 		}
 		if data.Caption != "" {
 			sb.WriteString(data.Caption + "\n")
+		}
+		if data.Anim != nil {
+			sb.WriteString(animationText(data.Anim) + "\n")
 		}
 	}
 	return strings.TrimSpace(sb.String()), links

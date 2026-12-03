@@ -3,6 +3,7 @@
 // código fica quase todo na cor do texto. Aqui ela ganha chamadas de função,
 // operadores e pontuação.
 import go from 'highlight.js/lib/languages/go';
+import nginx from 'highlight.js/lib/languages/nginx';
 import { common, createLowlight } from 'lowlight';
 
 type Grammar = typeof go;
@@ -26,4 +27,4 @@ const goRich: Grammar = (hljs) => {
 };
 
 export const lowlight = createLowlight(common);
-lowlight.register({ go: goRich });
+lowlight.register({ go: goRich, nginx });

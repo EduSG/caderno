@@ -1,5 +1,8 @@
-import { Copy, DotsSixVertical, Image as ImageIcon, PencilLine, TextAa, Trash } from '@phosphor-icons/react';
-import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Copy, DotsSixVertical, FilmStrip, Image as ImageIcon, PencilLine, TextAa, Trash } from '@phosphor-icons/react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { AnimBlock } from '../anim/AnimBlock';
+import { AnimDialog } from '../anim/AnimDialog';
+import { parseAnim, type Anim } from '../anim/types';
 import { api } from '../api/client';
 import type { Block, BlockType, Width } from '../api/types';
 import { imageFiles, hasOwnText } from '../lib/images';
@@ -13,7 +16,8 @@ import { TextBlock } from './TextBlock';
 const GUTTER = 12;
 const NARROW = 700;
 const rowsFor = (px: number) => Math.max(MIN_H, Math.ceil((px + GUTTER) / ROW));
-const autoHeight = (b: Block) => b.type !== 'drawing';
+// desenhos e animações têm a altura que a pessoa escolher; o resto cresce com o conteúdo
+const autoHeight = (b: Block) => b.type !== 'drawing' && b.type !== 'anim';
 const uid = () => crypto.randomUUID();
 
 const newBlock = (type: BlockType, data: Record<string, any> = {}): Block => ({
@@ -21,8 +25,8 @@ const newBlock = (type: BlockType, data: Record<string, any> = {}): Block => ({
   type,
   x: 0,
   y: 0,
-  w: type === 'text' ? 12 : COLS / 2,
-  h: type === 'drawing' ? 48 : type === 'image' ? 30 : MIN_H,
+  w: type === 'text' ? 12 : type === 'anim' ? COLS : COLS / 2,
+  h: type === 'drawing' ? 48 : type === 'image' ? 30 : type === 'anim' ? 58 : MIN_H,
   data,
 });
 
@@ -44,6 +48,7 @@ export function Canvas({ blocks, width, actions, update }: Props) {
   /** onde a imagem arrastada vai cair */
   const [dropAt, setDropAt] = useState<{ x: number; y: number; w: number } | null>(null);
   const [drawingId, setDrawingId] = useState('');
+  const [newAnim, setNewAnim] = useState(false);
   const undo = useRef<(() => void)[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const pendingImage = useRef<(assetId: string) => Block[] | void>(undefined);
@@ -350,6 +355,9 @@ export function Canvas({ blocks, width, actions, update }: Props) {
                   onChange={(scene) => update((list) => list.map((i) => (i.id === b.id ? { ...i, data: { ...i.data, ...scene } } : i)))}
                 />
               )}
+              {b.type === 'anim' && (
+                <SafeAnim data={b.data.anim} onChange={(anim) => update((list) => list.map((i) => (i.id === b.id ? { ...i, data: { ...i.data, anim } } : i)))} />
+              )}
               {b.type === 'image' && (
                 <ImageBlock
                   assetId={b.data.assetId}
@@ -370,8 +378,12 @@ export function Canvas({ blocks, width, actions, update }: Props) {
         <button onClick={() => withImage((assetId) => atEnd(newBlock('image', { assetId, caption: '' })))}>
           <ImageIcon /> Imagem
         </button>
+        <button onClick={() => setNewAnim(true)}>
+          <FilmStrip /> Animação
+        </button>
         {!narrow && <span>Duplo clique em um espaço vazio cria um texto ali. Imagens podem ser coladas (Ctrl+V) ou arrastadas.</span>}
       </div>
+      {newAnim && <AnimDialog onClose={() => setNewAnim(false)} onSubmit={(anim) => atEnd(newBlock('anim', { anim }))} />}
       <input
         ref={fileInput}
         type="file"
@@ -385,6 +397,19 @@ export function Canvas({ blocks, width, actions, update }: Props) {
       />
     </div>
   );
+}
+
+/** uma cena estragada (editada à mão no banco, por exemplo) não derruba a página */
+function SafeAnim({ data, onChange }: { data: unknown; onChange: (a: Anim) => void }) {
+  const parsed = useMemo(() => {
+    try {
+      return { anim: parseAnim(data) };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }, [data]);
+  if (parsed.anim) return <AnimBlock anim={parsed.anim} onChange={onChange} />;
+  return <p className="anim-broken">Animação inválida: {parsed.error}</p>;
 }
 
 function BlockFrame(props: {
@@ -411,6 +436,10 @@ function BlockFrame(props: {
     const el = content.current!;
     // o aviso pode chegar depois do bloco sair da tela
     const ro = new ResizeObserver(() => {
+      // imagem ainda carregando mede só a legenda: encolher agora e crescer depois
+      // empurraria os blocos de baixo além do necessário, deixando um vão
+      const img = el.querySelector('img');
+      if (img && !img.complete) return;
       if (el.isConnected && el.offsetHeight > 0) onHeight.current(el.offsetHeight);
     });
     ro.observe(el);

@@ -182,22 +182,25 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 	})
 	link := func(id string) string { return strings.TrimRight(publicURL, "/") + "/p/" + id }
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "listar_paginas", Description: "Lista as páginas do caderno (id, título e página pai)."},
+	mcp.AddTool(srv, &mcp.Tool{Name: "listar_paginas", Description: "Lista as páginas do caderno (id, título, página pai e área)."},
 		func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
-			rows, err := s.db.QueryContext(ctx, `SELECT id, title, COALESCE(parent_id,'') FROM pages WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 500`)
+			rows, err := s.db.QueryContext(ctx, `SELECT p.id, p.title, COALESCE(p.parent_id,''), COALESCE(t.name,'') FROM pages p LEFT JOIN topics t ON t.id = p.topic_id WHERE p.deleted_at IS NULL ORDER BY p.updated_at DESC LIMIT 500`)
 			if err != nil {
 				return failed(err), nil, nil
 			}
 			defer rows.Close()
 			var sb strings.Builder
 			for rows.Next() {
-				var id, title, parent string
-				if err := rows.Scan(&id, &title, &parent); err != nil {
+				var id, title, parent, area string
+				if err := rows.Scan(&id, &title, &parent, &area); err != nil {
 					return failed(err), nil, nil
 				}
 				fmt.Fprintf(&sb, "- %s (id %s", title, id)
 				if parent != "" {
 					fmt.Fprintf(&sb, ", dentro de %s", parent)
+				}
+				if area != "" {
+					fmt.Fprintf(&sb, ", área %s", area)
 				}
 				sb.WriteString(")\n")
 			}
@@ -234,7 +237,7 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			return text("%s", sb.String()), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "ler_pagina", Description: "Lê uma página como Markdown. Desenhos aparecem como a lista dos seus textos."},
+	mcp.AddTool(srv, &mcp.Tool{Name: "ler_pagina", Description: "Lê uma página como Markdown. Desenhos aparecem como a lista dos seus textos; animações, como o código e o roteiro dos passos."},
 		func(_ context.Context, _ *mcp.CallToolRequest, in pageIDIn) (*mcp.CallToolResult, any, error) {
 			md, err := s.pageMarkdown(in.ID)
 			if err != nil {
@@ -243,7 +246,7 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			return text("%s", md), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "criar_pagina", Description: "Cria uma página de documentação com texto, desenhos do Excalidraw e imagens.\n\n" + docFormatGuide + mcpImageGuide},
+	mcp.AddTool(srv, &mcp.Tool{Name: "criar_pagina", Description: "Cria uma página de documentação com texto, desenhos do Excalidraw, animações de algoritmos (2D ou 3D) e imagens.\n\n" + docFormatGuide + mcpImageGuide},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, any, error) {
 			if strings.TrimSpace(in.Title) == "" {
 				return failed(fmt.Errorf("a página precisa de um título")), nil, nil
@@ -258,7 +261,7 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			return text("Página criada: %s\nid: %s\nOs desenhos são montados quando a página é aberta pela primeira vez.", link(id), id), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_a_pagina", Description: "Acrescenta texto, desenhos e imagens no fim de uma página existente. A versão anterior fica no histórico.\n\n" + docFormatGuide + mcpImageGuide},
+	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_a_pagina", Description: "Acrescenta texto, desenhos, animações e imagens no fim de uma página existente. A versão anterior fica no histórico.\n\n" + docFormatGuide + mcpImageGuide},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in appendIn) (*mcp.CallToolResult, any, error) {
 			if err := s.pageExists(in.ID); err != nil {
 				return failed(err), nil, nil
@@ -307,6 +310,21 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			}
 			return text("Imagem colocada em %s", link(in.ID)), nil, nil
 		})
+	mcp.AddTool(srv, &mcp.Tool{Name: "substituir_pagina", Description: "Troca TODO o conteúdo de uma página existente por um documento novo (para refazer ou reorganizar). A versão anterior fica no histórico da página.\n\n" + docFormatGuide + mcpImageGuide},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in appendIn) (*mcp.CallToolResult, any, error) {
+			if err := s.pageExists(in.ID); err != nil {
+				return failed(err), nil, nil
+			}
+			if err := s.resolveImages(ctx, in.Blocks); err != nil {
+				return failed(err), nil, nil
+			}
+			if err := s.replaceDoc(in.ID, in.Blocks); err != nil {
+				return failed(err), nil, nil
+			}
+			return text("Conteúdo substituído em %s (a versão anterior está no histórico)", link(in.ID)), nil, nil
+		})
+
+	s.addOrganizeTools(srv)
 	return srv
 }
 
