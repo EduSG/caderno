@@ -61,7 +61,8 @@ export function Shell({ children }: { children: ReactNode }) {
         e.preventDefault();
         setSearch((s) => !s);
       }
-      if (e.altKey && e.code === 'KeyC') {
+      // Ctrl+Alt+C dentro de um wireframe é "copiar estilo"
+      if (e.altKey && e.code === 'KeyC' && !((e.ctrlKey || e.metaKey) && (e.target as HTMLElement).closest?.('.wire'))) {
         e.preventDefault();
         setCapture(true);
       }

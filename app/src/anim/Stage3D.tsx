@@ -161,6 +161,8 @@ export default function Stage3D({ anim, index, stepMs = 1100 }: { anim: ArrayAni
     const mutedColor = cssVar('--muted', '#999');
     const bgColor = cssColor('--surface');
     const light = bgColor.getHSL({ h: 0, s: 0, l: 0 }).l > 0.5;
+    /** ligações sem destaque: no tema claro, --line-strong some no piso branco */
+    const edgeVar = light ? '--muted' : '--line-strong';
     const pillBg = light ? 'rgba(255, 255, 255, 0.82)' : 'rgba(12, 13, 15, 0.72)';
     const reducedMotion = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -203,7 +205,9 @@ export default function Stage3D({ anim, index, stepMs = 1100 }: { anim: ArrayAni
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), light ? 0.3 : 0.6, 0.5, 0.88);
+    // no tema claro o fundo e o piso já passam do limiar: o bloom lavaria a cena inteira,
+    // então ali ele só pega o que passar do branco (na prática, nada)
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), light ? 0.3 : 0.6, 0.5, light ? 1.01 : 0.88);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
 
@@ -462,7 +466,7 @@ export default function Stage3D({ anim, index, stepMs = 1100 }: { anim: ArrayAni
         }
         for (const x of linkActors) {
           const mark = s.links?.[`${x.l.from}>${x.l.to}`];
-          x.rod.color.copy(cssColor(mark === 'down' ? '--danger' : mark === 'active' ? '--accent' : '--line-strong'));
+          x.rod.color.copy(cssColor(mark === 'down' ? '--danger' : mark === 'active' ? '--accent' : edgeVar));
           x.rod.glow = mark === 'active' ? 0.5 : 0;
         }
         // mensagens: cada uma sai na sua vez (hop) e voa em arco até o destino
@@ -575,7 +579,7 @@ export default function Stage3D({ anim, index, stepMs = 1100 }: { anim: ArrayAni
           const mark = edgeMark(s, x.e, anim.directed) ?? 'none';
           const on = visible(x.e.from) && visible(x.e.to) ? 1 : 0;
           for (const a of [x.line, x.head, x.label]) if (a) a.show = on;
-          x.line.color.copy(cssColor(mark === 'none' ? '--line-strong' : MARK_VAR[mark]!));
+          x.line.color.copy(cssColor(mark === 'none' ? edgeVar : MARK_VAR[mark]!));
           x.line.glow = mark === 'active' || mark === 'used' ? 0.4 : 0;
           x.line.scale.set(mark === 'active' || mark === 'used' ? 1.7 : 1, mark === 'active' || mark === 'used' ? 1.7 : 1, x.line.scale.z);
         }

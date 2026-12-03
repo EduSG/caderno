@@ -20,6 +20,8 @@ import {
   CheckSquare,
   ClipboardText,
   ListChecks,
+  FlowArrow,
+  GitFork,
   Copy,
   CursorClick,
   DeviceMobile,
@@ -66,14 +68,20 @@ import {
   snap,
   SNAP,
   type Device,
+  CASE_KINDS,
+  type Case,
+  type CaseKind,
   type Item,
+  type ItemStyle,
   type ItemKind,
   type ReqKind,
   type Screen,
   type Wire,
 } from './types';
+import { Flow } from './Flow';
+import { cleanStyle, ColorField, copyStyle, docColors, pastedStyle, StyleEdit } from './StyleEdit';
 import { ReqDoc, ReqList } from './Reqs';
-import { WireItem } from './WireItem';
+import { itemLook, paperTone, WireItem } from './WireItem';
 import '../styles/wire.css';
 
 export const KIND_ICON: Record<ItemKind, Icon> = {
@@ -111,7 +119,7 @@ const DRAG_MIME = 'application/x-caderno-wire';
 
 export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startEditing?: boolean; onChange: (w: Wire) => void }) {
   const [draft, setDraft] = useState(wire);
-  const [mode, setMode] = useState<'nav' | 'edit' | 'reqs'>(() => (startEditing || !wire.screens.some((s) => s.items.length) ? 'edit' : 'nav'));
+  const [mode, setMode] = useState<'nav' | 'edit' | 'reqs' | 'flow'>(() => (startEditing || !wire.screens.some((s) => s.items.length) ? 'edit' : 'nav'));
   const [screenId, setScreenId] = useState(wire.screens[0]!.id);
   const [sel, setSel] = useState<string[]>([]);
   const setSelected = (id: string) => setSel(id ? [id] : []);
@@ -143,6 +151,12 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
   const item = selItems.length === 1 ? selItems[0] : undefined;
   const reqs = useMemo(() => numberReqs(draft), [draft]);
   const codeOf = useMemo(() => new Map(reqs.map((r) => [`${r.screen.id}/${r.item.id}`, r.code])), [reqs]);
+  const colors = useMemo(() => docColors(draft), [draft]);
+  /** muda a aparência de todos os selecionados num passo só do desfazer */
+  function restyle(next: (s: ItemStyle | undefined) => ItemStyle | undefined, key?: string) {
+    patchMany(new Map(selItems.map((i) => [i.id, { style: next(i.style) }])), key && `${key}:${sel.join()}`);
+  }
+  const stylePatch = (p: Partial<ItemStyle>, key?: string) => restyle((s) => cleanStyle({ ...s, ...p }), key);
 
   /** grava; "key" junta digitação seguida no mesmo campo num passo só do desfazer */
   function commit(next: Wire, key?: string) {
@@ -311,6 +325,13 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
         if (e.key === 'Delete' || e.key === 'Backspace') {
           e.preventDefault();
           removeItems(sel);
+        } else if (mod && e.altKey && e.code === 'KeyC') {
+          e.preventDefault();
+          copyStyle(selItems[0]!.style);
+        } else if (mod && e.altKey && e.code === 'KeyV') {
+          e.preventDefault();
+          const st = pastedStyle();
+          if (st) restyle(() => st);
         } else if (mod && e.key.toLowerCase() === 'd') {
           e.preventDefault();
           duplicate(sel);
@@ -358,6 +379,9 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
           <button type="button" className={mode === 'reqs' ? 'on' : ''} onClick={() => (setMode('reqs'), setSel([]))} title="Todos os requisitos, tela por tela">
             <ListChecks /> Requisitos
           </button>
+          <button type="button" className={mode === 'flow' ? 'on' : ''} onClick={() => (setMode('flow'), setSel([]))} title="Diagrama das telas e decisões (Mermaid)">
+            <FlowArrow /> Fluxo
+          </button>
         </div>
         <button type="button" className="wire-btn" onClick={copyReqs} title="Copiar os requisitos em Markdown">
           <ClipboardText />
@@ -370,7 +394,7 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
         </button>
       </div>
 
-      {mode !== 'reqs' && (
+      {mode !== 'reqs' && mode !== 'flow' && (
       <div className="wire-screens" role="tablist">
         {draft.screens.map((s) => (
           <ScreenTab
@@ -415,7 +439,9 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
         </div>
       )}
 
-      {mode === 'reqs' ? (
+      {mode === 'flow' ? (
+        <Flow wire={draft} onFlow={(flow) => commit(clean({ ...draft, flow }))} onOpen={(sid) => (setScreenId(sid), setMode('nav'))} />
+      ) : mode === 'reqs' ? (
         <ReqDoc wire={draft} reqs={reqs} onOpen={(sid, iid) => (iid ? jumpTo(sid, iid) : (setScreenId(sid), setMode('nav')))} />
       ) : (
       <div className="wire-main">
@@ -435,6 +461,7 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
           onSelect={setSel}
           onDrop={addItem}
           onDraw={drawRect}
+          screenName={(id) => draft.screens.find((x) => x.id === id)?.name ?? id}
           onNavigate={(to) => {
             setScreenId(to);
             setSelected('');
@@ -490,6 +517,7 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
                 ))}
               </div>
               <p className="muted small">Arraste qualquer um para mover todos. Shift ou Ctrl + clique põe e tira da seleção; arrastar no vazio seleciona uma área; Ctrl+A seleciona tudo.</p>
+              <StyleEdit style={selItems[0]!.style} many={selItems.length} colors={colors} onPatch={stylePatch} onSet={(st) => restyle(() => st)} />
             </div>
           ) : mode === 'edit' && item ? (
             <Inspector
@@ -507,6 +535,7 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
                 })
               }
               onClose={() => setSel([])}
+              styleEdit={<StyleEdit style={item.style} colors={colors} onPatch={stylePatch} onSet={(st) => restyle(() => st)} />}
             />
           ) : (
             <>
@@ -521,6 +550,7 @@ export function WireBlock({ wire, startEditing, onChange }: { wire: Wire; startE
                       onChange={(e) => setScreen((s) => clean({ ...s, note: e.target.value || undefined }), 'note:' + screen.id)}
                     />
                   </label>
+                  <ColorField label="Fundo da tela" value={screen.bg} colors={colors} onChange={(c, key) => setScreen((s) => clean({ ...s, bg: c }), key && `${key}:${screen.id}`)} />
                   <p className="muted small">Arraste componentes da barra acima para a tela, ou desenhe retângulos (R). Selecione um para escrever o requisito dele; arraste no vazio para selecionar vários.</p>
                 </div>
               )}
@@ -630,7 +660,7 @@ const touches = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y 
 function Stage(props: {
   device: Device;
   screen: Screen;
-  mode: 'nav' | 'edit' | 'reqs';
+  mode: 'nav' | 'edit' | 'reqs' | 'flow';
   selected: string[];
   hot: string;
   onHot: (id: string) => void;
@@ -644,6 +674,7 @@ function Stage(props: {
   onDrop: (kind: ItemKind, at: { x: number; y: number }) => void;
   onDraw: (r: Rect) => void;
   onNavigate: (to: string) => void;
+  screenName: (id: string) => string;
   onLive: (items: Item[]) => void;
   onDone: (before: Item[], items: Item[]) => void;
 }) {
@@ -798,9 +829,55 @@ function Stage(props: {
   }
 
   const single = props.selected.length === 1 ? props.selected[0] : '';
+  const wrap = useRef<HTMLDivElement>(null);
+  /** Navegar: componente com decisões abre o menu "o que acontece?" */
+  const [choice, setChoice] = useState<{ item: Item; left: number; top: number } | null>(null);
+  /** a mensagem do caminho simulado ("✗ Mostra 'Senha inválida'") */
+  const [banner, setBanner] = useState<Case | null>(null);
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), 3200);
+    return () => clearTimeout(t);
+  }, [banner]);
+  useEffect(() => setChoice(null), [screen.id, mode]);
+  function navClick(e: React.MouseEvent, i: Item) {
+    if (mode !== 'nav') return;
+    if (i.cases?.length) {
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const w = wrap.current!.getBoundingClientRect();
+      const menuH = 56 + i.cases.length * 50; // estimativa da altura do menu
+      const below = r.bottom - w.top + 6;
+      const top = below + menuH > w.height && r.top - w.top > menuH ? r.top - w.top - 6 - menuH : below;
+      setChoice({ item: i, left: Math.min(r.left - w.left, w.width - 300), top: Math.max(4, top) });
+    } else if (i.to) props.onNavigate(i.to);
+  }
+  function pick(c: Case) {
+    setChoice(null);
+    if (c.then || !c.to) setBanner(c);
+    if (c.to) props.onNavigate(c.to);
+  }
 
   return (
-    <div className="wire-stage-wrap">
+    <div className="wire-stage-wrap" ref={wrap}>
+      {choice && (
+        <div className="wire-choice" style={{ left: Math.max(8, choice.left), top: choice.top }} onPointerLeave={() => setChoice(null)}>
+          <b>{KIND_INFO[choice.item.kind].label}{choice.item.text ? ` "${choice.item.text.split('\n')[0]}"` : ''}: o que acontece?</b>
+          {choice.item.cases!.map((c, n) => (
+            <button key={n} type="button" className={`c-${c.kind}`} onClick={() => pick(c)}>
+              <span className="wire-case-mark">{CASE_KINDS[c.kind].mark}</span>
+              <span>
+                {c.if || '(sem condição)'}
+                {(c.then || c.to) && <small>{[c.then, c.to && `vai para ${props.screenName(c.to)}`].filter(Boolean).join(' · ')}</small>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {banner && (
+        <div className={`wire-banner c-${banner.kind}`} role="status">
+          <span className="wire-case-mark">{CASE_KINDS[banner.kind].mark}</span> {banner.then ?? banner.if}
+        </div>
+      )}
       <div className="wire-zoom">
         <button type="button" title="Afastar (Ctrl + roda)" onClick={() => zoomBy(1 / 1.25)}>
           <MagnifyingGlassMinus />
@@ -835,24 +912,30 @@ function Stage(props: {
       >
         {scale > 0 && (
           <div className="wire-paper-wrap" style={{ width: dev.w * scale, height: height * scale }}>
-            <div ref={paper} className={`wire-paper device-${device}`} style={{ width: dev.w, height, transform: `scale(${scale})` }}>
+            <div ref={paper} className={`wire-paper device-${device} ${paperTone(screen.bg)}`} style={{ width: dev.w, height, transform: `scale(${scale})`, background: screen.bg }}>
               {/* dobra: onde termina a primeira tela visível do aparelho */}
               {height > dev.h && <div className="wire-fold" style={{ top: dev.h }} />}
               {screen.items.map((i) => {
                 const code = props.codeOf(i);
-                const linked = !!i.to;
+                const linked = !!i.to || !!i.cases?.length;
                 const on = props.selected.includes(i.id);
+                const look = itemLook(i);
                 return (
                   <div
                     key={i.id}
-                    className={`wire-item k-${i.kind} ${on ? 'selected' : ''} ${props.flash === i.id ? 'flash' : ''} ${linked ? 'linked' : ''} ${props.hot === i.id ? 'hot' : ''}`}
-                    style={{ left: i.x, top: i.y, width: i.w, height: i.h }}
+                    className={`wire-item k-${i.kind} ${look.cls} ${on ? 'selected' : ''} ${props.flash === i.id ? 'flash' : ''} ${linked ? 'linked' : ''} ${props.hot === i.id ? 'hot' : ''}`}
+                    style={{ ...look.vars, left: i.x, top: i.y, width: i.w, height: i.h }}
                     onPointerEnter={() => code && props.onHot(i.id)}
                     onPointerLeave={() => code && props.onHot('')}
                     onPointerDown={(e) => startItem(e, i, 'move')}
-                    onClick={() => mode === 'nav' && i.to && props.onNavigate(i.to)}
+                    onClick={(e) => navClick(e, i)}
                   >
                     <WireItem item={i} />
+                    {!!i.cases?.length && (
+                      <span className="wire-dec" style={{ transform: `scale(${1 / scale})` }} title={`${i.cases.length} decisões`}>
+                        ◆ {i.cases.length}
+                      </span>
+                    )}
                     {code && (
                       <span
                         className={`wire-pin r-${i.req!.kind}`}
@@ -898,6 +981,7 @@ function Inspector(props: {
   onDuplicate: () => void;
   onOrder: (dir: 'front' | 'back') => void;
   onClose: () => void;
+  styleEdit: React.ReactNode;
 }) {
   const { item } = props;
   const info = KIND_INFO[item.kind];
@@ -966,6 +1050,10 @@ function Inspector(props: {
         </select>
       </label>
 
+      {props.styleEdit}
+
+      <CasesEdit cases={item.cases ?? []} screens={props.screens} current={props.current} onChange={(cases, key) => props.onPatch({ cases: cases.length ? cases : undefined }, key)} />
+
       <fieldset className="wire-req-edit">
         <legend>
           Requisito {props.code && <span className={`wire-code r-${item.req!.kind}`}>{props.code}</span>}
@@ -1020,3 +1108,48 @@ const REQ_PLACEHOLDER: Partial<Record<ItemKind, string>> = {
   select: 'Ex.: lista os 27 estados; o padrão é o do cadastro da empresa.',
   list: 'Ex.: carrega mais ao rolar; mostra "Nenhum item" quando vazia.',
 };
+
+/** decisões do componente: "se … então … vai para …", com sucesso, erro ou alternativa */
+function CasesEdit(props: { cases: Case[]; screens: Screen[]; current: string; onChange: (c: Case[], key?: string) => void }) {
+  const { cases } = props;
+  const set = (n: number, patch: Partial<Case>, key?: string) => props.onChange(cases.map((c, i) => (i === n ? clean({ ...c, ...patch }) : c)), key);
+  return (
+    <fieldset className="wire-cases">
+      <legend>
+        <GitFork /> Decisões: o que pode acontecer
+      </legend>
+      {cases.length === 0 && <p className="muted small">Ex.: ✓ credenciais válidas → Painel; ✗ senha errada → mostra o erro; ✗ sem internet → avisa e tenta de novo.</p>}
+      {cases.map((c, n) => (
+        <div key={n} className={`wire-case c-${c.kind}`}>
+          <div className="wire-case-row">
+            <select value={c.kind} onChange={(e) => set(n, { kind: e.target.value as CaseKind })} title="Tipo">
+              {(Object.keys(CASE_KINDS) as CaseKind[]).map((k) => (
+                <option key={k} value={k}>
+                  {CASE_KINDS[k].mark} {CASE_KINDS[k].label}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="wire-btn" title="Tirar esta decisão" onClick={() => props.onChange(cases.filter((_, i) => i !== n))}>
+              <X />
+            </button>
+          </div>
+          <input value={c.if} placeholder="Se… (ex.: senha errada)" onChange={(e) => set(n, { if: e.target.value }, `case-if:${n}`)} />
+          <input value={c.then ?? ''} placeholder="Então… (ex.: mostra “Senha inválida”)" onChange={(e) => set(n, { then: e.target.value || undefined }, `case-then:${n}`)} />
+          <select value={c.to ?? ''} onChange={(e) => set(n, { to: e.target.value || undefined })}>
+            <option value="">continua nesta tela</option>
+            {props.screens
+              .filter((s) => s.id !== props.current)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  vai para {s.name}
+                </option>
+              ))}
+          </select>
+        </div>
+      ))}
+      <button type="button" className="wire-add-case" onClick={() => props.onChange([...cases, { kind: cases.length ? 'error' : 'ok', if: '' }])}>
+        <Plus /> Decisão
+      </button>
+    </fieldset>
+  );
+}

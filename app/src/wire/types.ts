@@ -54,6 +54,76 @@ export const ITEM_KINDS = [
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
+/** o que pode acontecer quando a pessoa usa o componente: sucesso, erro ou caminho alternativo */
+export type CaseKind = 'ok' | 'error' | 'alt';
+export const CASE_KINDS: Record<CaseKind, { mark: string; label: string }> = {
+  ok: { mark: '✓', label: 'Deu certo' },
+  error: { mark: '✗', label: 'Erro' },
+  alt: { mark: '↪', label: 'Alternativa' },
+};
+
+export interface Case {
+  kind: CaseKind;
+  /** a condição: "senha errada", "sem internet", "credenciais válidas" */
+  if: string;
+  /** o que o sistema faz: "mostra 'E-mail ou senha inválidos'" */
+  then?: string;
+  /** id da tela para onde vai; sem "to", continua na mesma */
+  to?: string;
+}
+
+/** aparência própria do componente, como no Figma; o que não vier segue o tema */
+export interface ItemStyle {
+  fill?: string;
+  ink?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dash?: 'solid' | 'dashed' | 'dotted';
+  radius?: number;
+  shadow?: 'sm' | 'md' | 'lg';
+  opacity?: number;
+  fontSize?: number;
+  bold?: boolean;
+}
+export const DASHES = ['solid', 'dashed', 'dotted'] as const;
+export const SHADOWS = ['sm', 'md', 'lg'] as const;
+/** #rgb, #rrggbb, #rrggbbaa ou transparent */
+export const isColor = (v: unknown): v is string => typeof v === 'string' && (v === 'transparent' || /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v));
+
+/** confere o estilo e devolve só o que vale; erros dizem o campo */
+export function parseStyle(raw: unknown, at: string): ItemStyle | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${at}: "style" precisa ser um objeto.`);
+  const r = raw as Record<string, unknown>;
+  const out: ItemStyle = {};
+  for (const k of ['fill', 'ink', 'stroke'] as const) {
+    if (r[k] === undefined || r[k] === null || r[k] === '') continue;
+    if (!isColor(r[k])) throw new Error(`${at}: style.${k} "${String(r[k])}" não é uma cor: use #rrggbb ou transparent.`);
+    out[k] = (r[k] as string).toLowerCase();
+  }
+  const n = (k: 'strokeWidth' | 'radius' | 'opacity' | 'fontSize', min: number, max: number) => {
+    const v = r[k];
+    if (v === undefined || v === null) return;
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${at}: style.${k} precisa ser um número.`);
+    out[k] = Math.min(max, Math.max(min, k === 'opacity' ? Math.round(v * 100) / 100 : Math.round(v)));
+  };
+  n('strokeWidth', 0, 16);
+  n('radius', 0, 400);
+  n('opacity', 0.05, 1);
+  n('fontSize', 8, 96);
+  if (r.dash !== undefined && r.dash !== null) {
+    if (!DASHES.includes(r.dash as never)) throw new Error(`${at}: style.dash "${String(r.dash)}" não existe: use solid, dashed ou dotted.`);
+    out.dash = r.dash as ItemStyle['dash'];
+  }
+  if (r.shadow !== undefined && r.shadow !== null && r.shadow !== 'none') {
+    if (!SHADOWS.includes(r.shadow as never)) throw new Error(`${at}: style.shadow "${String(r.shadow)}" não existe: use sm, md ou lg.`);
+    out.shadow = r.shadow as ItemStyle['shadow'];
+  }
+  if (r.bold === true) out.bold = true;
+  if (out.opacity === 1) delete out.opacity;
+  return Object.keys(out).length ? out : undefined;
+}
+
 export interface Item {
   id: string;
   kind: ItemKind;
@@ -68,6 +138,9 @@ export interface Item {
   req?: Req;
   /** id da tela para onde o componente leva */
   to?: string;
+  /** decisões: os caminhos possíveis ao usar o componente (substituem o "to" na navegação) */
+  cases?: Case[];
+  style?: ItemStyle;
 }
 
 export interface Screen {
@@ -75,6 +148,8 @@ export interface Screen {
   name: string;
   /** para que serve a tela; sai no topo dos requisitos dela */
   note?: string;
+  /** cor de fundo da tela */
+  bg?: string;
   items: Item[];
 }
 
@@ -82,6 +157,8 @@ export interface Wire {
   title?: string;
   device: Device;
   screens: Screen[];
+  /** diagrama de fluxo em Mermaid escrito à mão; sem ele, o fluxo sai das telas (toMermaid) */
+  flow?: string;
 }
 
 /** tamanho inicial, texto de exemplo e como pedir o texto no painel */
@@ -159,12 +236,13 @@ export function parseWire(raw: unknown): Wire {
   if (r.screens.length > 40) throw new Error('No máximo 40 telas.');
   const dev = DEVICES[device];
 
-  const screens: (Screen & { links: Map<Item, string> })[] = r.screens.map((rs: any, si: number) => {
+  const screens: (Screen & { links: Map<Item, string>; caseLinks: [Case, string][] })[] = r.screens.map((rs: any, si: number) => {
     const where = `Tela ${si + 1}`;
     if (!rs || typeof rs !== 'object') throw new Error(`${where}: precisa ser um objeto.`);
     if (!Array.isArray(rs.items)) throw new Error(`${where}: falta a lista "items".`);
     if (rs.items.length > 300) throw new Error(`${where}: no máximo 300 componentes.`);
     const links = new Map<Item, string>();
+    const caseLinks: [Case, string][] = [];
     const ids = new Set<string>();
     // posicionamento automático: uma coluna de conteúdo que desce; "row" igual ao
     // anterior põe ao lado; barra do topo e de abas ocupam a largura toda
@@ -244,8 +322,25 @@ export function parseWire(raw: unknown): Wire {
         const rt = str(req.text, 4000)?.trim();
         if (rt) item.req = { kind: rk, text: rt };
       }
+      const style = parseStyle(ri.style, at);
+      if (style) item.style = style;
       const to = str(ri.to, 120);
       if (to) links.set(item, to);
+      if (ri.cases !== undefined && ri.cases !== null) {
+        if (!Array.isArray(ri.cases)) throw new Error(`${at}: "cases" precisa ser uma lista.`);
+        if (ri.cases.length > 12) throw new Error(`${at}: no máximo 12 decisões por componente.`);
+        const cases: Case[] = ri.cases.map((rc: any, ci: number) => {
+          const kind = (rc?.kind ?? 'alt') as CaseKind;
+          if (!(kind in CASE_KINDS)) throw new Error(`${at}, decisão ${ci + 1}: kind "${String(rc?.kind)}" não existe: use ok, error ou alt.`);
+          const c: Case = { kind, if: (str(rc?.if, 300) ?? '').trim() };
+          const then = str(rc?.then, 1000)?.trim();
+          if (then) c.then = then;
+          const cto = str(rc?.to, 120);
+          if (cto) caseLinks.push([c, cto]);
+          return c;
+        });
+        if (cases.length) item.cases = cases;
+      }
       return item;
     });
     // componentes "colados" à barra de baixo ficariam escondidos por ela
@@ -254,9 +349,13 @@ export function parseWire(raw: unknown): Wire {
       const bottom = Math.max(...items.filter((i) => i !== tab).map((i) => i.y + i.h), 0);
       if (bottom + GAP > tab.y && rs.items.find((ri: any) => ri.kind === 'tabbar' && num(ri.y) === undefined)) tab.y = bottom + GAP;
     }
-    const screen: Screen & { links: Map<Item, string> } = { id: str(rs.id, 80) || `s${si + 1}`, name: str(rs.name, 120)?.trim() || `Tela ${si + 1}`, items, links };
+    const screen: Screen & { links: Map<Item, string>; caseLinks: [Case, string][] } = { id: str(rs.id, 80) || `s${si + 1}`, name: str(rs.name, 120)?.trim() || `Tela ${si + 1}`, items, links, caseLinks };
     const note = str(rs.note, 4000)?.trim();
     if (note) screen.note = note;
+    if (rs.bg !== undefined && rs.bg !== null && rs.bg !== '') {
+      if (!isColor(rs.bg)) throw new Error(`Tela "${screen.name}": bg "${String(rs.bg)}" não é uma cor: use #rrggbb.`);
+      screen.bg = rs.bg.toLowerCase();
+    }
     return screen;
   });
 
@@ -271,14 +370,21 @@ export function parseWire(raw: unknown): Wire {
   const out: Wire = { device, screens: [] };
   const title = str(r.title, 200)?.trim();
   if (title) out.title = title;
-  for (const { links, ...s } of screens) {
+  for (const { links, caseLinks, ...s } of screens) {
     for (const [item, ref] of links) {
       const target = byRef.get(ref.toLowerCase());
       if (!target) throw new Error(`Tela "${s.name}": o link "${ref}" não aponta para nenhuma tela.`);
       item.to = target;
     }
+    for (const [c, ref] of caseLinks) {
+      const target = byRef.get(ref.toLowerCase());
+      if (!target) throw new Error(`Tela "${s.name}": a decisão "${c.if}" vai para "${ref}", que não é nenhuma tela.`);
+      c.to = target;
+    }
     out.screens.push(s);
   }
+  const flow = str(r.flow, 20000)?.trim();
+  if (flow) out.flow = flow;
   return out;
 }
 
@@ -310,6 +416,58 @@ export function itemName(i: Item) {
   return first ? `${KIND_INFO[i.kind].label} "${first.length > 40 ? first.slice(0, 39) + '…' : first}"` : KIND_INFO[i.kind].label;
 }
 
+/** "✗ senha errada: mostra 'Senha inválida' → Login" */
+export function caseText(c: Case, names: Map<string, string>) {
+  return `${CASE_KINDS[c.kind].mark} ${c.if || '(sem condição)'}${c.then ? `: ${c.then}` : ''}${c.to ? ` → ${names.get(c.to) ?? c.to}` : ''}`;
+}
+
+/** texto curto que o componente mostra, para rótulos do fluxo */
+const shortName = (i: Item) => {
+  const t = (i.text ?? '').split(/[\n,]/)[0]!.trim();
+  return t && !KIND_INFO[i.kind].hint?.startsWith('itens') ? t : KIND_INFO[i.kind].label;
+};
+const mq = (s: string) => `"${s.replace(/"/g, '#quot;').replace(/\n/g, ' ').slice(0, 120)}"`;
+
+/**
+ * Fluxo em Mermaid gerado das telas: cada tela é um nó, links viram setas, e
+ * componentes com decisões viram um losango com um ramo por caso (erros em
+ * vermelho e pontilhados de volta à tela quando não saem dela).
+ * Os nós das telas se chamam S0, S1… na ordem; o app usa isso para o clique.
+ */
+export function toMermaid(w: Wire): string {
+  const idx = new Map(w.screens.map((s, n) => [s.id, `S${n}`]));
+  const lines = ['flowchart LR'];
+  for (const s of w.screens) lines.push(`  ${idx.get(s.id)}[${mq(s.name)}]:::screen`);
+  let d = 0;
+  for (const s of w.screens) {
+    const from = idx.get(s.id)!;
+    for (const i of [...s.items].sort((a, b) => a.y - b.y || a.x - b.x)) {
+      if (i.cases?.length) {
+        const dec = `D${d++}`;
+        lines.push(`  ${from} --> ${dec}{${mq(shortName(i))}}:::decision`);
+        i.cases.forEach((c, n) => {
+          const label = mq(`${CASE_KINDS[c.kind].mark} ${c.if || '…'}`);
+          const back = c.to ? idx.get(c.to)! : from;
+          const arrow = c.kind === 'error' ? '-.->' : '-->';
+          if (c.then) {
+            const msg = `${dec}M${n}`;
+            lines.push(`  ${dec} ${arrow}|${label}| ${msg}(${mq(c.then)}):::${c.kind}`);
+            lines.push(`  ${msg} ${c.to ? '-->' : '-.->'} ${back}`);
+          } else lines.push(`  ${dec} ${arrow}|${label}| ${back}`);
+        });
+      } else if (i.to) lines.push(`  ${from} -->|${mq(shortName(i))}| ${idx.get(i.to)}`);
+    }
+  }
+  lines.push(
+    '  classDef screen stroke-width:2px',
+    '  classDef decision stroke-dasharray:0',
+    '  classDef error fill:#e0786d22,stroke:#e0786d,color:#e0786d',
+    '  classDef ok fill:#7fae9222,stroke:#7fae92,color:#7fae92',
+    '  classDef alt fill:#7f9fc422,stroke:#7f9fc4,color:#7f9fc4',
+  );
+  return lines.join('\n');
+}
+
 /** os requisitos em Markdown, para copiar para um documento ou issue */
 export function reqsMarkdown(w: Wire): string {
   const reqs = numberReqs(w);
@@ -317,15 +475,18 @@ export function reqsMarkdown(w: Wire): string {
   const lines: string[] = [`## Requisitos${w.title ? `: ${w.title}` : ''}`];
   for (const s of w.screens) {
     const mine = reqs.filter((r) => r.screen === s);
-    const flows = s.items.filter((i) => i.to && !i.req);
+    const flows = s.items.filter((i) => (i.to || i.cases?.length) && !i.req);
     if (!mine.length && !s.note && !flows.length) continue;
     lines.push('', `### ${s.name}`);
     if (s.note) lines.push('', s.note);
     if (mine.length || flows.length) lines.push('');
-    for (const r of mine) lines.push(`- **${r.code}** (${itemName(r.item)}): ${r.req.text}${r.item.to ? ` → leva a "${names.get(r.item.to)}"` : ''}`);
-    for (const i of flows) lines.push(`- ${itemName(i)} → leva a "${names.get(i.to!)}"`);
+    const cases = (i: Item) => (i.cases ?? []).map((c) => `  - ${caseText(c, names)}`);
+    for (const r of mine) lines.push(`- **${r.code}** (${itemName(r.item)}): ${r.req.text}${r.item.to ? ` → leva a "${names.get(r.item.to)}"` : ''}`, ...cases(r.item));
+    for (const i of flows) lines.push(i.cases?.length ? `- ${itemName(i)}:` : `- ${itemName(i)} → leva a "${names.get(i.to!)}"`, ...cases(i));
   }
   if (lines.length === 1) lines.push('', 'Nenhum requisito anotado ainda.');
+  const hasFlow = w.flow || w.screens.some((s) => s.items.some((i) => i.to || i.cases?.length));
+  if (hasFlow) lines.push('', '### Fluxo', '', '```mermaid', w.flow ?? toMermaid(w), '```');
   return lines.join('\n');
 }
 
@@ -334,7 +495,7 @@ export function wireText(w: Wire): string {
   const parts = [w.title ?? ''];
   for (const s of w.screens) {
     parts.push(s.name, s.note ?? '');
-    for (const i of s.items) parts.push(i.text ?? '', i.req?.text ?? '');
+    for (const i of s.items) parts.push(i.text ?? '', i.req?.text ?? '', ...(i.cases ?? []).flatMap((c) => [c.if, c.then ?? '']));
   }
   return parts.filter(Boolean).join(' · ');
 }

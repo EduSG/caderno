@@ -5,7 +5,7 @@
 # Caderno
 
 **Um caderno de estudos em que a página aceita qualquer arrumação.**<br>
-Texto, código e desenhos do Excalidraw lado a lado, com revisão espaçada, agenda e quadro de tarefas no mesmo app.
+Texto, código, desenhos do Excalidraw, animações de algoritmos e wireframes de requisitos lado a lado,<br>com revisão espaçada, agenda e quadro de tarefas no mesmo app.
 
 [![Baixar](https://img.shields.io/github/v/release/EduSG/caderno?style=flat-square&label=baixar&color=e0a43b)](https://github.com/EduSG/caderno/releases/latest)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?style=flat-square&logo=ubuntu&logoColor=white)](#ubuntu-e-debian)
@@ -34,6 +34,19 @@ Texto, código e desenhos do Excalidraw lado a lado, com revisão espaçada, age
 > **Seus dados ficam com você.** Como no Obsidian, o Caderno guarda tudo numa pasta da sua máquina.
 > Não tem conta, não precisa de internet e não manda nada para lugar nenhum.
 
+## O que dá para fazer
+
+| | |
+|---|---|
+| [**Páginas livres**](#páginas) | texto, código, desenho do Excalidraw e imagem arrastados numa grade, com subpáginas, modelos e histórico |
+| [**Animações**](#animações) | algoritmos e arquiteturas passo a passo, em 2D ou 3D, com o código acendendo a linha que roda |
+| [**Wireframes de requisitos**](#wireframes-de-requisitos) | telas clicáveis com requisitos numerados (RF, RN, RNF), caminhos de erro, cores e fluxo em Mermaid |
+| [**Revisão espaçada**](#revisão-espaçada) | cartões tirados da própria página, com o FSRS escolhendo o dia de revisar |
+| [**Tarefas e agenda**](#tarefas-e-agenda) | quadro por espaço de trabalho, semana, mês e compromissos que se repetem |
+| [**Hoje**](#hoje) | cronômetro de estudo, metas semanais e mapa do último ano |
+| [**Cofre de senhas**](#cofre-de-senhas) | senhas cifradas no aparelho com uma senha mestra |
+| [**Agentes e IA**](#agentes-e-ia-opcional) | MCP para o Claude Code ou o Codex lerem e escreverem no caderno |
+
 ## Páginas
 
 Cada bloco (texto, desenho ou imagem) é arrastado e redimensionado numa grade. O desenho é Excalidraw de verdade, editável dentro da página, e aceita bloco de código formatado.
@@ -42,6 +55,76 @@ Cada bloco (texto, desenho ou imagem) é arrastado e redimensionado numa grade. 
 - Subpáginas, modelos e histórico de versões com restauração
 - Busca (<kbd>Ctrl</kbd> <kbd>K</kbd>) que encontra até o texto escrito nos desenhos
 - Importa o vault do Obsidian e exporta tudo em Markdown
+
+## Animações
+
+Para estudar o que **muda com o tempo**: ordenação, busca, percurso em grafo, recursão, filas e microsserviços.
+Cada passo tem uma frase explicando o que acontece, e o código ao lado acende a linha que está rodando.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/animacao.webp">
+  <img src="docs/telas/animacao-claro.webp" alt="Animação do bubble sort: barras com 5 e 2 em vermelho sendo trocados, código Python ao lado com a linha da troca destacada e a nota “sim: troca 5 e 2”.">
+</picture>
+
+- **Play, pausa e passo a passo** (<kbd>←</kbd> <kbd>→</kbd>, <kbd>Espaço</kbd>), linha do tempo para pular e velocidade de 0,5× a 4×
+- **Quatro tipos de cena**: vetor (barras ou células com ponteiros `i` e `j`), grafo e árvore (com fila ou pilha auxiliar), pilha de chamadas para recursão e **arquitetura** (load balancer, API, fila, cache, banco, pub/sub) com mensagens viajando entre os componentes
+- **Modelos prontos**, gerados a partir dos seus dados: bubble, insertion e selection sort, busca binária, BFS, DFS, árvore binária de busca, fatorial e Fibonacci recursivos; e as arquiteturas load balancer, fila com consumers, cache-aside e pub/sub, com servidor que cai no meio para ver o que acontece
+- **Visão 3D**: a mesma animação sobre uma mesa que dá para girar, com sombras e componentes em relevo
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/animacao-3d.webp">
+  <img src="docs/telas/animacao-3d-claro.webp" alt="Animação de arquitetura em 3D: app, load balancer, API e fila de pedidos ligados a dois workers laranja ocupados e a um Postgres.">
+</picture>
+
+## Wireframes de requisitos
+
+Para levantar requisitos de um sistema **desenhando as telas**. Cada componente pode levar um requisito, que ganha número
+sozinho (RF01, RN01, RNF01) e marcador na tela. No modo **Navegar**, os botões com link trocam de tela, como um protótipo clicável.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/wireframe.webp">
+  <img src="docs/telas/wireframe-claro.webp" alt="Wireframe da tela Agenda de uma clínica: barra azul-escura, cartões Hoje, Confirmadas e Faltas, busca e tabela de consultas, com os marcadores RF02, RF03 e RNF01 e a lista de requisitos ao lado.">
+</picture>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/telas/wireframe-decisoes.webp">
+        <img src="docs/telas/wireframe-decisoes-claro.webp" alt="Menu “Botão Entrar: o que acontece?” com credenciais válidas, senha errada, 5 tentativas erradas e sem internet.">
+      </picture>
+      <p><b>Decisões</b>: o que acontece quando dá certo, quando dá <b>erro</b> e nos caminhos alternativos ("senha errada → mostra o aviso", "sem internet → tenta de novo"). No modo Navegar, clicar no botão deixa simular cada caminho.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/telas/wireframe-aparencia.webp">
+        <img src="docs/telas/wireframe-aparencia-claro.webp" alt="Modo Editar com o botão Agendar selecionado e o seletor de cor aberto na seção Aparência.">
+      </picture>
+      <p><b>Aparência</b>, como no Figma: preenchimento, cor do texto, borda, cantos, sombra, opacidade e fonte, com paleta e cores já usadas na página. Vale para vários componentes de uma vez, e o estilo copia e cola (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> / <kbd>V</kbd>).</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/telas/wireframe-requisitos.webp">
+        <img src="docs/telas/wireframe-requisitos-claro.webp" alt="Modo Requisitos: cada tela numerada com a miniatura e a tabela de código, componente e descrição, incluindo as decisões.">
+      </picture>
+      <p><b>Documento de requisitos</b>: tela por tela, com a miniatura marcada e a tabela de código, componente, descrição e decisões. Filtra por RF, RN ou RNF e copia tudo em Markdown.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/telas/wireframe-fluxo.webp">
+        <img src="docs/telas/wireframe-fluxo-claro.webp" alt="Modo Fluxo: diagrama Mermaid com as telas Login, Agenda e Nova consulta, losangos de decisão e caixas vermelhas de erro.">
+      </picture>
+      <p><b>Fluxo em Mermaid</b>, gerado das telas, dos links e das decisões: cada decisão vira um losango e os erros aparecem em vermelho. Clique numa tela para abri-la, ou edite o Mermaid à mão com prévia ao vivo.</p>
+    </td>
+  </tr>
+</table>
+
+- **27 componentes**: barra do topo, menu lateral, abas, campos, seleção, tabela, lista, cartões, gráfico, modal, alerta, retângulo livre e outros, para computador, tablet ou celular
+- **Edição na grade**: arrastar da paleta, mover e redimensionar, seleção múltipla (<kbd>Shift</kbd> + clique ou caixa), alinhar e distribuir, desenhar retângulos (<kbd>R</kbd>) e desfazer (<kbd>Ctrl</kbd> <kbd>Z</kbd>)
+- **Telas de partida**: login, listagem, formulário e painel, que já se ajustam ao aparelho
+- **Pelo MCP**, o Claude monta as telas, os requisitos e os caminhos de erro sozinho: os componentes sem posição são arrumados automaticamente
 
 ## Revisão espaçada
 
@@ -94,7 +177,7 @@ exportação. **A senha mestra não pode ser recuperada:** se esquecer, só dá 
 
 ## Agentes e IA (opcional)
 
-- **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto e diagramas do Excalidraw.
+- **MCP:** conecte o Claude Code ou o Codex ao seu caderno. O agente lista, busca, lê e cria páginas com texto, diagramas do Excalidraw, animações e wireframes com requisitos, e organiza as páginas em áreas.
 - **Botão Gerar:** escreve no fim da página com a sua chave do Claude ou da DeepSeek. A chave fica guardada só no aparelho.
 
 ## Seus dados

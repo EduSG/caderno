@@ -1,10 +1,29 @@
 // Como os requisitos aparecem: a lista ao lado do palco e a visão de documento (modo Requisitos).
 import { ArrowRight, CaretRight } from '@phosphor-icons/react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { DEVICES, itemName, REQ_KINDS, screenHeight, type Device, type NumberedReq, type ReqKind, type Screen, type Wire } from './types';
-import { WireItem } from './WireItem';
+import { CASE_KINDS, DEVICES, itemName, REQ_KINDS, type Item, screenHeight, type Device, type NumberedReq, type ReqKind, type Screen, type Wire } from './types';
+import { itemLook, paperTone, WireItem } from './WireItem';
 
 const KINDS = Object.keys(REQ_KINDS) as ReqKind[];
+
+/** as decisões do componente, uma por linha, com a cor do tipo */
+function Cases({ item, names }: { item: Item; names: Map<string, string> }) {
+  if (!item.cases?.length) return null;
+  return (
+    <ul className="wire-case-list">
+      {item.cases.map((c, n) => (
+        <li key={n} className={`c-${c.kind}`}>
+          <span className="wire-case-mark">{CASE_KINDS[c.kind].mark}</span>
+          <span>
+            <b>{c.if || '(sem condição)'}</b>
+            {c.then && <>: {c.then}</>}
+            {c.to && <em> → {names.get(c.to)}</em>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** contadores RF / RN / RNF; clicar filtra pelo tipo */
 function Counts({ reqs, filter, onFilter }: { reqs: NumberedReq[]; filter: ReqKind | null; onFilter: (k: ReqKind | null) => void }) {
@@ -45,6 +64,7 @@ function Card(props: { r: NumberedReq; names: Map<string, string>; hot: boolean;
           <small>{itemName(r.item)}</small>
         </span>
         <span className="wire-card-text">{r.req.text}</span>
+        <Cases item={r.item} names={props.names} />
         {r.item.to && (
           <small className="wire-goes">
             <ArrowRight /> leva a {props.names.get(r.item.to)}
@@ -128,11 +148,12 @@ function Preview({ screen, device, codes, hot, onHot }: { screen: Screen; device
     <div ref={box} className="wire-preview">
       {scale > 0 && (
         <div className="wire-paper-wrap" style={{ width: dev.w * scale, height: h * scale }}>
-          <div className={`wire-paper device-${device}`} style={{ width: dev.w, height: h, transform: `scale(${scale})` }}>
+          <div className={`wire-paper device-${device} ${paperTone(screen.bg)}`} style={{ width: dev.w, height: h, transform: `scale(${scale})`, background: screen.bg }}>
             {screen.items.map((i) => {
               const r = codes.get(i.id);
+              const look = itemLook(i);
               return (
-                <div key={i.id} className={`wire-item k-${i.kind} ${hot === `${screen.id}/${i.id}` ? 'hot' : ''} ${r ? 'has-req' : ''}`} style={{ left: i.x, top: i.y, width: i.w, height: i.h }} onPointerEnter={() => r && onHot(`${screen.id}/${i.id}`)} onPointerLeave={() => onHot('')}>
+                <div key={i.id} className={`wire-item k-${i.kind} ${look.cls} ${hot === `${screen.id}/${i.id}` ? 'hot' : ''} ${r ? 'has-req' : ''}`} style={{ ...look.vars, left: i.x, top: i.y, width: i.w, height: i.h }} onPointerEnter={() => r && onHot(`${screen.id}/${i.id}`)} onPointerLeave={() => onHot('')}>
                   <WireItem item={i} />
                   {r && (
                     <span
@@ -170,7 +191,8 @@ export function ReqDoc({ wire, reqs, onOpen }: { wire: Wire; reqs: NumberedReq[]
       {wire.screens.map((s, n) => {
         const mine = shown.filter((r) => r.screen.id === s.id);
         const codes = new Map(mine.map((r) => [r.item.id, r]));
-        const links = s.items.filter((i) => i.to && !i.req);
+        const links = s.items.filter((i) => i.to && !i.req && !i.cases?.length);
+        const decisions = s.items.filter((i) => i.cases?.length && !i.req);
         if (filter && !mine.length) return null;
         return (
           <section key={s.id} className="wire-doc-screen">
@@ -205,6 +227,7 @@ export function ReqDoc({ wire, reqs, onOpen }: { wire: Wire; reqs: NumberedReq[]
                           <td>
                             <div className="wire-td-desc">
                               <span className="wire-card-text">{r.req.text}</span>
+                              <Cases item={r.item} names={names} />
                               {r.item.to && (
                                 <small className="wire-goes">
                                   <ArrowRight /> leva a {names.get(r.item.to)}
@@ -218,6 +241,16 @@ export function ReqDoc({ wire, reqs, onOpen }: { wire: Wire; reqs: NumberedReq[]
                   </table>
                 ) : (
                   <p className="muted small">Nenhum requisito nesta tela.</p>
+                )}
+                {!filter && decisions.length > 0 && (
+                  <div className="wire-doc-decisions">
+                    {decisions.map((i) => (
+                      <div key={i.id}>
+                        <small className="muted">{itemName(i)}</small>
+                        <Cases item={i} names={names} />
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {!filter && links.length > 0 && (
                   <p className="wire-doc-links muted small">

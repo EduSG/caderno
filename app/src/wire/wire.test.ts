@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STARTERS, starterScreen } from './starters';
-import { DEVICES, numberReqs, parseWire, reqsMarkdown, type Device } from './types';
+import { DEVICES, numberReqs, parseWire, reqsMarkdown, toMermaid, type Device } from './types';
 
 describe('parseWire', () => {
   it('empilha componentes sem posição e põe lado a lado os do mesmo row', () => {
@@ -131,4 +131,84 @@ describe('modelos de tela', () => {
             expect(overlap, `${p.kind} (${p.text}) sobre ${q.kind} (${q.text})`).toBe(false);
           }
       });
+});
+
+describe('decisões e fluxo', () => {
+  const w = parseWire({
+    screens: [
+      {
+        name: 'Login',
+        items: [
+          {
+            kind: 'button',
+            text: 'Entrar',
+            req: 'Autentica',
+            cases: [
+              { kind: 'ok', if: 'credenciais válidas', to: 'Painel' },
+              { kind: 'error', if: 'senha errada', then: 'mostra "Senha inválida"' },
+              { kind: 'error', if: 'sem internet', then: 'avisa e tenta de novo', to: 'Login' },
+            ],
+          },
+          { kind: 'link', text: 'Esqueci a senha', to: 'Painel' },
+        ],
+      },
+      { name: 'Painel', items: [] },
+    ],
+  });
+
+  it('decisões aceitam o nome da tela e viram o id', () => {
+    const c = w.screens[0]!.items[0]!.cases!;
+    expect(c[0]).toEqual({ kind: 'ok', if: 'credenciais válidas', to: 's2' });
+    expect(c[1]!.to).toBeUndefined();
+    expect(() => parseWire({ screens: [{ items: [{ kind: 'button', cases: [{ kind: 'boom', if: 'x' }] }] }] })).toThrow('ok, error ou alt');
+    expect(() => parseWire({ screens: [{ items: [{ kind: 'button', cases: [{ if: 'x', to: 'Nada' }] }] }] })).toThrow('"Nada", que não é nenhuma tela');
+  });
+
+  it('o Mermaid gerado tem telas, losango, ramos e erros pontilhados', () => {
+    const m = toMermaid(w);
+    expect(m).toMatch(/^flowchart LR/);
+    expect(m).toContain('S0["Login"]:::screen');
+    expect(m).toContain('S0 --> D0{"Entrar"}:::decision');
+    expect(m).toContain('D0 -->|"✓ credenciais válidas"| S1');
+    // erro sem destino: mensagem e volta pontilhada para a mesma tela
+    expect(m).toContain('D0 -.->|"✗ senha errada"| D0M1("mostra #quot;Senha inválida#quot;"):::error');
+    expect(m).toContain('D0M1 -.-> S0');
+    expect(m).toContain('S0 -->|"Esqueci a senha"| S1');
+  });
+
+  it('o Markdown traz as decisões e o bloco mermaid', () => {
+    const md = reqsMarkdown(w);
+    expect(md).toContain('  - ✗ senha errada: mostra "Senha inválida"');
+    expect(md).toContain('  - ✓ credenciais válidas → Painel');
+    expect(md).toContain('```mermaid\nflowchart LR');
+    expect(reqsMarkdown({ ...w, flow: 'flowchart TD\n  A-->B' })).toContain('```mermaid\nflowchart TD\n  A-->B\n```');
+  });
+});
+
+describe('aparência', () => {
+  it('estilo e fundo da tela passam conferidos, limitados e em minúsculas', () => {
+    const w = parseWire({ screens: [{ bg: '#F8FAFC', items: [{ kind: 'button', style: { fill: '#2563EB', radius: 999, opacity: 1, shadow: 'none', bold: false, fontSize: 4 } }] }] });
+    expect(w.screens[0]!.bg).toBe('#f8fafc');
+    expect(w.screens[0]!.items[0]!.style).toEqual({ fill: '#2563eb', radius: 400, fontSize: 8 });
+    expect(parseWire({ screens: [{ items: [{ kind: 'button', style: { opacity: 1 } }] }] }).screens[0]!.items[0]!.style).toBeUndefined();
+  });
+
+  it('erros de estilo dizem o campo', () => {
+    expect(() => parseWire({ screens: [{ items: [{ kind: 'button', style: { fill: 'azul' } }] }] })).toThrow('style.fill "azul" não é uma cor');
+    expect(() => parseWire({ screens: [{ items: [{ kind: 'button', style: { dash: 'wavy' } }] }] })).toThrow('solid, dashed ou dotted');
+    expect(() => parseWire({ screens: [{ items: [{ kind: 'button', style: { radius: '8px' } }] }] })).toThrow('style.radius precisa ser um número');
+    expect(() => parseWire({ screens: [{ bg: 'red', items: [] }] })).toThrow('bg "red" não é uma cor');
+  });
+});
+
+describe('fundo da tela', () => {
+  it('escolhe a paleta do esboço pelo brilho do fundo', async () => {
+    const { paperTone } = await import('./WireItem');
+    expect(paperTone(undefined)).toBe('');
+    expect(paperTone('transparent')).toBe('');
+    expect(paperTone('#f8fafc')).toBe('paper-light');
+    expect(paperTone('#fff')).toBe('paper-light');
+    expect(paperTone('#0f172a')).toBe('paper-dark');
+    expect(paperTone('#2563eb')).toBe('paper-dark');
+  });
 });

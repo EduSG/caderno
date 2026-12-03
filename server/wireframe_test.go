@@ -73,3 +73,48 @@ func TestWireframeDocBlock(t *testing.T) {
 		t.Errorf("texto da busca: %s", txt)
 	}
 }
+
+func TestWireframeCases(t *testing.T) {
+	w := wireJSON(t, `{"flow":"flowchart TD\n  A-->B","screens":[
+		{"name":"Login","items":[{"kind":"button","text":"Entrar","cases":[
+			{"kind":"ok","if":"credenciais válidas","to":"Painel"},
+			{"kind":"error","if":"senha errada","then":"mostra o erro"}]}]},
+		{"name":"Painel","items":[]}]}`)
+	if err := validateWireframe(w); err != nil {
+		t.Fatal(err)
+	}
+	sum := wireframeSummary(w)
+	for _, want := range []string{"- Botão \"Entrar\":", "  - ✓ credenciais válidas → Painel", "  - ✗ senha errada: mostra o erro", "```mermaid\nflowchart TD"} {
+		if !strings.Contains(sum, want) {
+			t.Errorf("faltou %q em:\n%s", want, sum)
+		}
+	}
+	bad := map[string]string{
+		`{"screens":[{"items":[{"kind":"button","cases":[{"kind":"boom","if":"x"}]}]}]}`: "ok, error ou alt",
+		`{"screens":[{"items":[{"kind":"button","cases":[{"kind":"ok"}]}]}]}`:            "falta a condição",
+		`{"screens":[{"items":[{"kind":"button","cases":[{"if":"x","to":"Nada"}]}]}]}`:   `"Nada", que não é nenhuma tela`,
+	}
+	for in, want := range bad {
+		if err := validateWireframe(wireJSON(t, in)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: esperava %q, veio %v", in, want, err)
+		}
+	}
+}
+
+func TestWireframeStyle(t *testing.T) {
+	ok := wireJSON(t, `{"screens":[{"bg":"#f8fafc","items":[{"kind":"button","style":{"fill":"#2563eb","ink":"#fff","stroke":"transparent","radius":12,"shadow":"md","bold":true}}]}]}`)
+	if err := validateWireframe(ok); err != nil {
+		t.Fatal(err)
+	}
+	bad := map[string]string{
+		`{"screens":[{"items":[{"kind":"button","style":{"fill":"azul"}}]}]}`: `style.fill "azul" não é uma cor`,
+		`{"screens":[{"items":[{"kind":"button","style":{"dash":"wavy"}}]}]}`: "solid, dashed ou dotted",
+		`{"screens":[{"items":[{"kind":"button","style":{"shadow":"xl"}}]}]}`: "sm, md ou lg",
+		`{"screens":[{"bg":"red","items":[]}]}`:                               `bg "red" não é uma cor`,
+	}
+	for in, want := range bad {
+		if err := validateWireframe(wireJSON(t, in)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: esperava %q, veio %v", in, want, err)
+		}
+	}
+}

@@ -300,3 +300,119 @@
 .wf-rect.filled { background: var(--wf-fill); border-color: var(--wf-line); }
 .wf-rect.dashed { border-style: dashed; }
 .wf-divider { margin: 0; align-self: center; border: 0; border-top: 1.5px solid var(--wf-line); height: 0 !important; position: relative; top: 50%; }
+
+/* ---------- decisões (se… então…) ---------- */
+.c-ok { --c: var(--ok); }
+.c-error { --c: var(--danger); }
+.c-alt { --c: var(--st-estudando); }
+.wire-case-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); font-size: 11px; font-weight: 700; }
+
+/* marcador ◆ no componente que tem decisões */
+.wire-dec { position: absolute; left: 0; bottom: 0; z-index: 7; transform-origin: 0 100%; translate: -30% 40%; padding: 0 6px; border-radius: 99px; background: var(--st-estudando); color: var(--accent-ink); font: 700 10px/1.6 var(--mono); box-shadow: 0 0 0 2px var(--wf-paper); pointer-events: none; white-space: nowrap; }
+
+/* Navegar: menu "o que acontece?" e o aviso do caminho escolhido */
+.wire-choice { position: absolute; z-index: 20; width: 290px; display: flex; flex-direction: column; gap: 2px; padding: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); animation: wire-pop 160ms var(--ease-out); }
+@keyframes wire-pop { from { transform: translateY(-4px) scale(.98); } }
+.wire-choice > b { padding: 2px 6px 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.wire-choice button { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border-radius: var(--radius); text-align: left; font-size: 13px; line-height: 1.35; }
+.wire-choice button:hover { background: color-mix(in srgb, var(--c) 12%, var(--raised)); }
+.wire-choice button small { display: block; color: var(--muted); font-size: 11.5px; }
+.wire-banner { position: absolute; z-index: 20; left: 50%; top: 14px; translate: -50% 0; max-width: 80%; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--c); box-shadow: var(--shadow-sm); font-size: 13.5px; animation: wire-drop 260ms var(--ease-out); }
+@keyframes wire-drop { from { translate: -50% -8px; } }
+
+/* painel: editor de decisões */
+.wire-cases { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.wire-cases legend { display: flex; align-items: center; gap: 5px; padding: 0 4px; font-size: 11.5px; color: var(--muted); }
+.wire-case { display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 6px 9px; border-radius: var(--radius); background: var(--raised); box-shadow: inset 3px 0 0 var(--c); }
+.wire-case-row { display: flex; gap: 4px; }
+.wire-case-row select { flex: 1; }
+.wire-case input, .wire-case select { height: 28px; font-size: 12.5px; }
+.wire-add-case { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; height: 26px; padding: 0 8px; border-radius: var(--radius); color: var(--muted); font-size: 12px; border: 1px dashed var(--line-strong); }
+.wire-add-case:hover { color: var(--text); border-color: var(--muted); }
+
+/* lista de decisões nos cartões e no documento */
+.wire-case-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.wire-case-list li { display: flex; align-items: flex-start; gap: 6px; line-height: 1.4; color: var(--muted); }
+.wire-case-list b { color: var(--text); font-weight: 500; }
+.wire-case-list em { font-style: normal; color: var(--wf-link); }
+.wire-doc-decisions { display: flex; flex-direction: column; gap: 8px; margin: 10px 10px 0; }
+
+/* ---------- modo Fluxo (Mermaid) ---------- */
+.wire-flow { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.wire-flow-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wire-flow-bar .wire-btn { gap: 5px; font-size: 12px; }
+.wire-flow-main { display: grid; grid-template-columns: 1fr; gap: 10px; min-height: 260px; max-height: 80vh; }
+.wire-flow-main.editing { grid-template-columns: minmax(260px, 38%) 1fr; }
+.wire.full .wire-flow { flex: 1; min-height: 0; }
+.wire.full .wire-flow-main { flex: 1; max-height: none; min-height: 0; }
+.wire-flow-code { min-height: 260px; height: 100%; resize: none; font: 12.5px/1.6 var(--mono); tab-size: 2; }
+.wire-flow-view { min-width: 0; overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg) radial-gradient(circle, var(--line-strong) 1px, transparent 1.2px) 0 0 / 16px 16px; display: flex; }
+.wire-flow-svg { margin: auto; max-width: 100%; }
+.wire-flow-svg svg { display: block; max-width: 100% !important; height: auto; }
+.wire-flow-svg .wire-flow-link { cursor: pointer; }
+.wire-flow-svg .wire-flow-link:hover rect, .wire-flow-svg .wire-flow-link:hover path { stroke: var(--accent) !important; }
+.wire-flow-error { margin: auto; max-width: 100%; white-space: pre-wrap; color: var(--danger); font: 12px/1.5 var(--mono); }
+@container (max-width: 720px) { .wire-flow-main.editing { grid-template-columns: 1fr; } }
+
+/* ---------- aparência própria do componente (style) ----------
+   A raiz do desenho é o primeiro filho do .wire-item (depois vêm marcadores e alças).
+   Em campos (input, select…) a "caixa" é o .wf-box, não o rótulo. */
+.wire-item.s-stroke { --wf-line: var(--s-stroke); }
+.wire-item.s-fill > :first-child:not(.wf-field, .wf-check, .wf-radio, .wf-divider),
+.wire-item.s-fill .wf-box { background: var(--s-fill) !important; }
+.wire-item.s-fill > .wf-check .wf-square.on, .wire-item.s-fill > .wf-check .wf-toggle, .wire-item.s-fill .wf-dot.on { background: var(--s-fill); border-color: var(--s-fill); }
+.wire-item.s-ink > :first-child, .wire-item.s-ink > :first-child * { color: var(--s-ink) !important; }
+.wire-item.s-border > :first-child:not(.wf-field, .wf-check, .wf-radio, .wf-divider),
+.wire-item.s-border .wf-box { border: var(--s-bw, 1.5px) var(--s-dash, solid) var(--s-stroke, var(--wf-line)) !important; }
+.wire-item.s-border > .wf-divider { border: 0 !important; border-top: var(--s-bw, 1.5px) var(--s-dash, solid) var(--s-stroke, var(--wf-line)) !important; }
+.wire-item.s-radius > :first-child:not(.wf-field, .wf-check, .wf-radio),
+.wire-item.s-radius .wf-box { border-radius: var(--s-radius) !important; }
+.wire-item.s-shadow > :first-child:not(.wf-field, .wf-check, .wf-radio),
+.wire-item.s-shadow .wf-box { box-shadow: var(--s-shadow) !important; }
+.wire-item.s-opacity > :first-child { opacity: var(--s-opacity); }
+.wire-item.s-font > :first-child, .wire-item.s-font > :first-child * { font-size: var(--s-font) !important; }
+.wire-item.s-bold > :first-child, .wire-item.s-bold > :first-child * { font-weight: 700 !important; }
+
+/* ---------- painel Aparência ---------- */
+.wire-style { position: relative; display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.wire-style legend { padding: 0 4px; font-size: 11.5px; color: var(--muted); }
+.wire-style-tools { position: absolute; right: 6px; top: -13px; display: flex; gap: 1px; background: var(--surface); padding: 0 2px; }
+.wire-style-tools .wire-btn { width: 24px; height: 24px; }
+.wire-style-row { display: flex; gap: 6px; align-items: center; }
+.wire-style-row select { flex: 1; min-width: 0; height: 28px; font-size: 12px; }
+.wire-side label.wire-num { display: flex; flex-direction: row; gap: 0; align-items: center; flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); }
+.wire-num:focus-within { border-color: var(--accent); }
+.wire-side .wire-num > span { width: 24px; flex: none; text-align: center; color: var(--faint); font-size: 12px; }
+.wire-side .wire-num input { flex: 1; padding: 0 4px 0 0 !important; min-width: 0; width: 100%; height: 26px; padding: 0 4px 0 0; border: 0 !important; background: none; box-shadow: none !important; font: 12px var(--mono); }
+.wire-toggle-b { width: 28px; height: 28px; flex: none; border-radius: var(--radius); border: 1px solid var(--line-strong); font-weight: 800; color: var(--muted); }
+.wire-toggle-b.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.wire-seg { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+.wire-seg button { width: 26px; height: 26px; font-size: 11.5px; color: var(--muted); }
+.wire-seg button + button { border-left: 1px solid var(--line-strong); }
+.wire-seg button.on { background: var(--hover); color: var(--text); font-weight: 600; }
+.wire-side label.wire-opacity { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.wire-opacity span:first-child { font-size: 12px; color: var(--muted); }
+.wire-opacity input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.wire-opacity-n { width: 36px; text-align: right; font: 12px var(--mono); color: var(--muted); }
+
+/* campo de cor: amostra + hex */
+.wire-color { position: relative; display: flex; align-items: center; gap: 6px; }
+.wire-color-label { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wire-swatch { width: 22px; height: 22px; flex: none; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(127 127 127 / .45); cursor: pointer; }
+.wire-swatch.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wire-swatch.none { background: linear-gradient(135deg, transparent 45%, var(--danger) 45%, var(--danger) 55%, transparent 55%), var(--bg) !important; }
+.wire-swatch.clear { background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px !important; }
+.wire-hex { width: 84px; flex: none; height: 26px; padding: 0 6px; font: 12px var(--mono) !important; }
+.wire-color .wire-btn { width: 22px; height: 22px; margin-left: -4px; }
+.wire-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); width: 232px; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); animation: wire-pop 140ms var(--ease-out); }
+.wire-pop-grid { display: grid; grid-template-columns: repeat(8, 22px); gap: 5px; }
+.wire-pop small { font-size: 11px; }
+.wire-pop-row { display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
+.wire-side label.wire-pop-other { display: flex; flex-direction: row; align-items: center; gap: 6px; flex: 1; font-size: 12px; color: var(--muted); cursor: pointer; }
+.wire-pop-other input { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
+.wire-pop-theme { font-size: 12px; color: var(--muted); padding: 2px 6px; border-radius: var(--radius); }
+.wire-pop-theme:hover { background: var(--hover); color: var(--text); }
+
+/* tela com fundo próprio: paleta do esboço que combina com o fundo, independente do tema do app */
+.wire-paper.paper-light { --wf-ink: #1f2937; --wf-soft: #6b7280; --wf-faint: rgb(107 114 128 / 0.28); --wf-line: #d1d5db; --wf-fill: #f3f4f6; --wf-paper: #ffffff; --wf-link: #2563eb; color: var(--wf-ink); }
+.wire-paper.paper-dark { --wf-ink: #e5e7eb; --wf-soft: #9ca3af; --wf-faint: rgb(156 163 175 / 0.3); --wf-line: #374151; --wf-fill: #1f2937; --wf-paper: #111827; --wf-link: #60a5fa; color: var(--wf-ink); }
