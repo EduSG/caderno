@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { api, isDesktop, session, setUnauthorizedHandler } from './api/client';
+import { api, DEFAULT_SERVER, isDesktop, isMobileApp, session, setUnauthorizedHandler } from './api/client';
 import { startLocalServer } from './lib/desktop';
 import { localOnly } from './lib/edition';
 import { LocalFailed } from './screens/Diagnostics';
@@ -35,7 +35,12 @@ export function App() {
   useEffect(() => {
     setUnauthorizedHandler(() => setAuth('out'));
     // edição local: sempre o servidor embutido, sem tela de escolha
-    if (isDesktop && localOnly) session.local = true;
+    if (isDesktop && localOnly && !isMobileApp) session.local = true;
+    // celular: não há servidor embutido; parte do servidor da Seygo
+    if (isMobileApp) {
+      session.local = false;
+      if (!session.server) session.server = DEFAULT_SERVER;
+    }
     if (isDesktop && !session.server && !session.local) return setAuth('out');
     // modo local: o servidor embutido sobe junto com o app a cada abertura
     const ready = session.local ? startLocalServer() : Promise.resolve('');
@@ -55,7 +60,7 @@ export function App() {
     await api.post('/auth/logout').catch(() => {});
     session.token = '';
     if (isDesktop) {
-      session.server = '';
+      session.server = isMobileApp ? DEFAULT_SERVER : '';
       session.local = false;
     }
     queryClient.clear();
@@ -67,7 +72,7 @@ export function App() {
     <div className="frame">
       <TitleBar />
       <div className="frame-body">
-      {auth === 'out' && isDesktop && localOnly ? (
+      {auth === 'out' && isDesktop && localOnly && !isMobileApp ? (
         <LocalFailed />
       ) : auth === 'out' ? (
         <Connect onDone={() => (queryClient.clear(), setAuth('in'))} />

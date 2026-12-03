@@ -20,22 +20,23 @@ import (
 
 // Guia de estilo usado no prompt do botão e nas descrições das ferramentas MCP.
 const docFormatGuide = `Formato do documento:
-- blocks: lista em ordem de leitura. Cada bloco é {"kind":"text","markdown":"..."}, {"kind":"drawing","elements":[...]} ou {"kind":"animation","animation":{...}} (ver Animações, abaixo).
+- blocks: lista em ordem de leitura. Cada bloco é {"kind":"text","markdown":"..."}, {"kind":"drawing","elements":[...]}, {"kind":"animation","animation":{...}} ou {"kind":"wireframe","wireframe":{...}} (ver Animações e Wireframes, abaixo).
 - width: "full" (padrão) ou "half". Dois blocos "half" seguidos ficam lado a lado: use para pôr um desenho ao lado do texto que ele explica.
 - markdown: títulos (##, ###), listas, listas de tarefas (- [ ]), tabelas, citações, **negrito**, ` + "`código`" + ` e blocos de código com linguagem (` + "```go" + `). Comece com um parágrafo curto de contexto; não repita o título da página.
 - elements: esqueleto do Excalidraw. Formas: {"type":"rectangle"|"ellipse"|"diamond","id":"a","x":0,"y":0,"width":180,"height":70,"label":{"text":"Nome"}}. Texto solto: {"type":"text","x":0,"y":0,"text":"..."}. Setas ligadas às formas (a posição sai das formas; não precisa de x/y): {"type":"arrow","start":{"id":"a"},"end":{"id":"b"},"label":{"text":"chama"}}. Linhas: {"type":"line","x":0,"y":0,"points":[[0,0],[200,0]]}.
 - Desenhos bonitos: um fluxo por desenho, da esquerda para a direita ou de cima para baixo; formas do mesmo nível com o mesmo tamanho; não ponha uma forma com rótulo dentro de outra (o rótulo de fora fica escondido: use um texto solto como título da moldura) (ex.: 180x70) e espaçamento regular (80 a 120 px); rótulos curtos; no máximo uns 25 elementos. Cores suaves com contorno escuro: "backgroundColor" entre "#a5d8ff", "#b2f2bb", "#ffec99", "#ffc9c9", "#d0bfff" com "fillStyle":"solid", e "strokeColor":"#1e1e1e". Destaque no máximo uma ideia com cor diferente.
-- Use desenhos quando eles explicam algo melhor que texto (arquitetura, fluxo, ciclo, comparação). Documentos de estudo bons: explicação curta, exemplo, armadilhas comuns e um resumo final.` + animGuide
+- Use desenhos quando eles explicam algo melhor que texto (arquitetura, fluxo, ciclo, comparação). Documentos de estudo bons: explicação curta, exemplo, armadilhas comuns e um resumo final.` + animGuide + wireGuide
 
 type DocBlock struct {
-	Kind      string           `json:"kind" jsonschema:"text, drawing, image ou animation"`
+	Kind      string           `json:"kind" jsonschema:"text, drawing, image, animation ou wireframe"`
 	Markdown  string           `json:"markdown,omitempty" jsonschema:"conteúdo em Markdown (só em kind=text)"`
 	Elements  []map[string]any `json:"elements,omitempty" jsonschema:"esqueleto do Excalidraw (só em kind=drawing)"`
 	Width     string           `json:"width,omitempty" jsonschema:"full ou half"`
 	URL       string           `json:"url,omitempty" jsonschema:"endereço público da imagem (só em kind=image)"`
 	Data      string           `json:"data,omitempty" jsonschema:"imagem em base64, para imagens pequenas (só em kind=image)"`
 	Caption   string           `json:"caption,omitempty" jsonschema:"legenda (só em kind=image)"`
-	Animation map[string]any   `json:"animation,omitempty" jsonschema:"cena da animação: kind array, graph ou stack, e steps (só em kind=animation)"`
+	Animation map[string]any   `json:"animation,omitempty" jsonschema:"cena da animação: kind array, graph, stack ou flow, e steps (só em kind=animation)"`
+	Wireframe map[string]any   `json:"wireframe,omitempty" jsonschema:"telas com componentes e requisitos: device e screens (só em kind=wireframe)"`
 
 	// preenchidos por resolveImages, depois de a imagem ser guardada
 	assetID    string
@@ -80,8 +81,15 @@ func validateDoc(blocks []DocBlock) error {
 			if err := validateAnimation(b.Animation); err != nil {
 				return fmt.Errorf("bloco %d: %w", i+1, err)
 			}
+		case "wireframe":
+			if b.Wireframe == nil {
+				return fmt.Errorf("bloco %d: falta o campo wireframe", i+1)
+			}
+			if err := validateWireframe(b.Wireframe); err != nil {
+				return fmt.Errorf("bloco %d: %w", i+1, err)
+			}
 		default:
-			return fmt.Errorf("bloco %d: kind deve ser text, drawing, image ou animation", i+1)
+			return fmt.Errorf("bloco %d: kind deve ser text, drawing, image, animation ou wireframe", i+1)
 		}
 		if b.Width != "" && b.Width != "full" && b.Width != "half" {
 			return fmt.Errorf("bloco %d: width deve ser full ou half", i+1)
@@ -130,6 +138,9 @@ func estimatedRows(b DocBlock, cols int) int {
 	if b.Kind == "animation" {
 		return 58 // altura padrão do bloco no app; dá para redimensionar
 	}
+	if b.Kind == "wireframe" {
+		return wireRows(b.Wireframe, cols)
+	}
 	if b.Kind == "image" {
 		if b.imgW <= 0 || b.imgH <= 0 {
 			return 30
@@ -174,12 +185,17 @@ func layoutDoc(blocks []DocBlock, startY int) []map[string]any {
 			data["assetId"], data["caption"] = b.assetID, b.Caption
 		case "animation":
 			data["anim"] = b.Animation
+		case "wireframe":
+			data["wire"] = b.Wireframe
 		default:
 			data["skeleton"] = routeArrows(b.Elements)
 		}
 		kind := b.Kind
-		if kind == "animation" {
+		switch kind {
+		case "animation":
 			kind = "anim"
+		case "wireframe":
+			kind = "wire"
 		}
 		return map[string]any{"id": newUUID(), "type": kind, "x": x, "y": y, "w": w, "h": h, "data": data}
 	}
@@ -325,6 +341,7 @@ func (s *server) pageMarkdown(id string) (string, error) {
 			Skeleton []map[string]any `json:"skeleton"`
 			Caption  string           `json:"caption"`
 			Anim     map[string]any   `json:"anim"`
+			Wire     map[string]any   `json:"wire"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(raw), &blocks); err != nil {
@@ -377,6 +394,10 @@ func (s *server) pageMarkdown(id string) (string, error) {
 		case "anim":
 			if b.Data.Anim != nil {
 				parts = append(parts, animationSummary(b.Data.Anim))
+			}
+		case "wire":
+			if b.Data.Wire != nil {
+				parts = append(parts, wireframeSummary(b.Data.Wire))
 			}
 		}
 	}

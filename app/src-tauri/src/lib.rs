@@ -153,6 +153,7 @@ fn local_data_dir(app: tauri::AppHandle) -> Result<String, String> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("local").display().to_string())
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())

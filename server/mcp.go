@@ -237,7 +237,7 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			return text("%s", sb.String()), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "ler_pagina", Description: "Lê uma página como Markdown. Desenhos aparecem como a lista dos seus textos; animações, como o código e o roteiro dos passos."},
+	mcp.AddTool(srv, &mcp.Tool{Name: "ler_pagina", Description: "Lê uma página como Markdown. Desenhos aparecem como a lista dos seus textos; animações, como o código e o roteiro dos passos; wireframes, como as telas, os componentes e os requisitos numerados."},
 		func(_ context.Context, _ *mcp.CallToolRequest, in pageIDIn) (*mcp.CallToolResult, any, error) {
 			md, err := s.pageMarkdown(in.ID)
 			if err != nil {
@@ -246,7 +246,7 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			return text("%s", md), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "criar_pagina", Description: "Cria uma página de documentação com texto, desenhos do Excalidraw, animações de algoritmos (2D ou 3D) e imagens.\n\n" + docFormatGuide + mcpImageGuide},
+	mcp.AddTool(srv, &mcp.Tool{Name: "criar_pagina", Description: "Cria uma página de documentação com texto, desenhos do Excalidraw, animações de algoritmos e arquitetura (2D ou 3D), wireframes de telas com requisitos e imagens.\n\n" + docFormatGuide + mcpImageGuide},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, any, error) {
 			if strings.TrimSpace(in.Title) == "" {
 				return failed(fmt.Errorf("a página precisa de um título")), nil, nil
@@ -261,7 +261,7 @@ func newMCPServer(s *server, publicURL string, tickets *uploadTickets) *mcp.Serv
 			return text("Página criada: %s\nid: %s\nOs desenhos são montados quando a página é aberta pela primeira vez.", link(id), id), nil, nil
 		})
 
-	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_a_pagina", Description: "Acrescenta texto, desenhos, animações e imagens no fim de uma página existente. A versão anterior fica no histórico.\n\n" + docFormatGuide + mcpImageGuide},
+	mcp.AddTool(srv, &mcp.Tool{Name: "adicionar_a_pagina", Description: "Acrescenta texto, desenhos, animações, wireframes e imagens no fim de uma página existente. A versão anterior fica no histórico.\n\n" + docFormatGuide + mcpImageGuide},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in appendIn) (*mcp.CallToolResult, any, error) {
 			if err := s.pageExists(in.ID); err != nil {
 				return failed(err), nil, nil

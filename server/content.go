@@ -58,6 +58,7 @@ func extract(blocks json.RawMessage) (text string, links []string) {
 			} `json:"skeleton"`
 			Caption  string         `json:"caption"`
 			Anim     map[string]any `json:"anim"`
+			Wire     map[string]any `json:"wire"`
 			Elements []struct {
 				Text       string `json:"text"`
 				CustomData struct {
@@ -98,6 +99,9 @@ func extract(blocks json.RawMessage) (text string, links []string) {
 		}
 		if data.Anim != nil {
 			sb.WriteString(animationText(data.Anim) + "\n")
+		}
+		if data.Wire != nil {
+			sb.WriteString(wireframeText(data.Wire) + "\n")
 		}
 	}
 	return strings.TrimSpace(sb.String()), links

@@ -2,6 +2,7 @@
 // (ver server/document.go). Aqui viram conteúdo editável de verdade; a página
 // salva o resultado como qualquer outra edição.
 import { animText } from '../anim/types';
+import { parseWire, wireText } from '../wire/types';
 import type { Block } from '../api/types';
 
 export const needsMaterialize = (blocks: Block[]) =>
@@ -46,6 +47,13 @@ export function pageText(blocks: Block[]): string {
       if (labels.length) parts.push(`[desenho: ${labels.join(' · ')}]`);
     }
     if (b.type === 'anim' && b.data.anim) parts.push(`[animação: ${animText(b.data.anim)}]`);
+    if (b.type === 'wire' && b.data.wire) {
+      try {
+        parts.push(`[wireframe: ${wireText(parseWire(b.data.wire))}]`);
+      } catch {
+        // wireframe estragado não entra no texto
+      }
+    }
   }
   return parts.join('\n\n').trim();
 }

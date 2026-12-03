@@ -1,7 +1,7 @@
 export type Status = 'a_estudar' | 'estudando' | 'revisar' | 'dominado';
 export type Width = 'narrow' | 'wide' | 'full';
 
-export type BlockType = 'text' | 'drawing' | 'image' | 'anim';
+export type BlockType = 'text' | 'drawing' | 'image' | 'anim' | 'wire';
 
 export interface Block {
   id: string;

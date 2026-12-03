@@ -1,0 +1,340 @@
+// Wireframes para levantar requisitos (bloco "wire" na página).
+// Como nas animações, é só dados: telas com componentes posicionados em pixels do
+// aparelho, e cada componente pode carregar um requisito numerado e um link para
+// outra tela (o modo "Navegar" segue os links, como um protótipo).
+// O servidor confere o mesmo formato em server/wireframe.go.
+
+export type Device = 'desktop' | 'tablet' | 'mobile';
+export const DEVICES: Record<Device, { w: number; h: number; label: string }> = {
+  desktop: { w: 1280, h: 800, label: 'Computador' },
+  tablet: { w: 820, h: 1100, label: 'Tablet' },
+  mobile: { w: 390, h: 780, label: 'Celular' },
+};
+
+export type ReqKind = 'func' | 'rule' | 'nfr';
+export const REQ_KINDS: Record<ReqKind, { prefix: string; label: string }> = {
+  func: { prefix: 'RF', label: 'Funcional' },
+  rule: { prefix: 'RN', label: 'Regra de negócio' },
+  nfr: { prefix: 'RNF', label: 'Não funcional' },
+};
+
+export interface Req {
+  kind: ReqKind;
+  text: string;
+}
+
+export const ITEM_KINDS = [
+  'navbar',
+  'sidebar',
+  'tabbar',
+  'heading',
+  'text',
+  'button',
+  'link',
+  'input',
+  'textarea',
+  'select',
+  'checkbox',
+  'radio',
+  'toggle',
+  'search',
+  'tabs',
+  'card',
+  'list',
+  'table',
+  'image',
+  'avatar',
+  'chart',
+  'alert',
+  'badge',
+  'modal',
+  'box',
+  'divider',
+  'rect',
+] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+export interface Item {
+  id: string;
+  kind: ItemKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** o que aparece no componente; listas (menu, abas, colunas, opções) separadas por vírgula */
+  text?: string;
+  /** button: primary | secondary | danger; alert: info | success | warning | error; rect: outline | filled | dashed */
+  variant?: string;
+  req?: Req;
+  /** id da tela para onde o componente leva */
+  to?: string;
+}
+
+export interface Screen {
+  id: string;
+  name: string;
+  /** para que serve a tela; sai no topo dos requisitos dela */
+  note?: string;
+  items: Item[];
+}
+
+export interface Wire {
+  title?: string;
+  device: Device;
+  screens: Screen[];
+}
+
+/** tamanho inicial, texto de exemplo e como pedir o texto no painel */
+export const KIND_INFO: Record<ItemKind, { label: string; w: number | 'full'; h: number; text?: string; hint?: string; variants?: string[] }> = {
+  navbar: { label: 'Barra do topo', w: 'full', h: 56, text: 'Marca, Início, Produtos, Contato', hint: 'marca, depois os itens do menu' },
+  sidebar: { label: 'Menu lateral', w: 220, h: 480, text: 'Painel, Pedidos, Clientes, Ajustes', hint: 'itens do menu; o primeiro fica ativo' },
+  tabbar: { label: 'Barra de abas (celular)', w: 'full', h: 60, text: 'Início, Buscar, Perfil', hint: 'itens; o primeiro fica ativo' },
+  heading: { label: 'Título', w: 420, h: 40, text: 'Título da tela' },
+  text: { label: 'Parágrafo', w: 420, h: 64, hint: 'deixe vazio para linhas de exemplo' },
+  button: { label: 'Botão', w: 140, h: 40, text: 'Salvar', variants: ['primary', 'secondary', 'danger'] },
+  link: { label: 'Link', w: 140, h: 24, text: 'Esqueci a senha' },
+  input: { label: 'Campo', w: 320, h: 64, text: 'E-mail', hint: 'rótulo do campo' },
+  textarea: { label: 'Texto longo', w: 320, h: 120, text: 'Observações', hint: 'rótulo do campo' },
+  select: { label: 'Seleção', w: 240, h: 64, text: 'Estado', hint: 'rótulo do campo' },
+  checkbox: { label: 'Caixa de marcar', w: 220, h: 24, text: 'Lembrar de mim' },
+  radio: { label: 'Opções', w: 220, h: 72, text: 'Pix, Cartão, Boleto', hint: 'opções; a primeira fica marcada' },
+  toggle: { label: 'Interruptor', w: 220, h: 28, text: 'Receber avisos' },
+  search: { label: 'Busca', w: 320, h: 40, text: 'Buscar…' },
+  tabs: { label: 'Abas', w: 420, h: 40, text: 'Geral, Segurança, Avisos', hint: 'abas; a primeira fica ativa' },
+  card: { label: 'Cartão', w: 280, h: 160, text: 'Título do cartão' },
+  list: { label: 'Lista', w: 360, h: 200, text: 'Item 1, Item 2, Item 3', hint: 'itens da lista' },
+  table: { label: 'Tabela', w: 640, h: 220, text: 'Nome, E-mail, Status', hint: 'colunas' },
+  image: { label: 'Imagem', w: 240, h: 160, text: '', hint: 'legenda (opcional)' },
+  avatar: { label: 'Avatar', w: 48, h: 48 },
+  chart: { label: 'Gráfico', w: 400, h: 220, text: 'Vendas por mês' },
+  alert: { label: 'Aviso', w: 420, h: 48, text: 'Dados salvos.', variants: ['info', 'success', 'warning', 'error'] },
+  badge: { label: 'Etiqueta', w: 80, h: 24, text: 'Novo' },
+  modal: { label: 'Janela (modal)', w: 420, h: 240, text: 'Confirmar exclusão?', hint: 'título da janela' },
+  box: { label: 'Área', w: 400, h: 200, text: 'Seção', hint: 'nome da área (opcional)' },
+  divider: { label: 'Divisória', w: 400, h: 8 },
+  rect: { label: 'Retângulo', w: 160, h: 104, hint: 'texto no meio (opcional)', variants: ['outline', 'filled', 'dashed'] },
+};
+
+/** itens de uma lista no texto: "a, b, c" ou uma por linha */
+export const splitList = (s: string | undefined) =>
+  (s ?? '')
+    .split(/[\n,]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+const GAP = 24;
+const MARGIN = 24;
+export const SNAP = 8;
+export const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+
+export function defaultSize(kind: ItemKind, device: Device) {
+  const dev = DEVICES[device];
+  const info = KIND_INFO[kind];
+  const full = kind === 'navbar' || kind === 'tabbar';
+  const w = info.w === 'full' ? dev.w : Math.min(info.w, dev.w - 2 * MARGIN);
+  return { w: full ? dev.w : w, h: kind === 'sidebar' ? Math.min(info.h, dev.h - 56) : info.h };
+}
+
+/** altura útil da tela: a do aparelho ou até o último componente, o que for maior */
+export function screenHeight(s: Screen, device: Device) {
+  const bottom = Math.max(0, ...s.items.map((i) => i.y + i.h));
+  return bottom <= DEVICES[device].h ? DEVICES[device].h : bottom + GAP;
+}
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const str = (v: unknown, max = 2000) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+
+/**
+ * Confere e completa um wireframe vindo do banco, do JSON ou do Claude.
+ * Componentes sem posição empilham um embaixo do outro; os que repetem o mesmo
+ * "row" ficam lado a lado. Ids que faltam saem da ordem; "to" aceita o id ou o
+ * nome da tela. Campos desconhecidos são descartados.
+ */
+export function parseWire(raw: unknown): Wire {
+  if (!raw || typeof raw !== 'object') throw new Error('O wireframe precisa ser um objeto.');
+  const r = raw as Record<string, unknown>;
+  const device: Device = r.device === undefined ? 'desktop' : (r.device as Device);
+  if (!(device in DEVICES)) throw new Error(`device "${String(r.device)}" não existe: use desktop, tablet ou mobile.`);
+  if (!Array.isArray(r.screens) || r.screens.length === 0) throw new Error('O wireframe precisa de pelo menos uma tela em "screens".');
+  if (r.screens.length > 40) throw new Error('No máximo 40 telas.');
+  const dev = DEVICES[device];
+
+  const screens: (Screen & { links: Map<Item, string> })[] = r.screens.map((rs: any, si: number) => {
+    const where = `Tela ${si + 1}`;
+    if (!rs || typeof rs !== 'object') throw new Error(`${where}: precisa ser um objeto.`);
+    if (!Array.isArray(rs.items)) throw new Error(`${where}: falta a lista "items".`);
+    if (rs.items.length > 300) throw new Error(`${where}: no máximo 300 componentes.`);
+    const links = new Map<Item, string>();
+    const ids = new Set<string>();
+    // posicionamento automático: uma coluna de conteúdo que desce; "row" igual ao
+    // anterior põe ao lado; barra do topo e de abas ocupam a largura toda
+    let top = 0; // abaixo da barra do topo
+    let left = MARGIN; // à direita do menu lateral
+    let cursorY = MARGIN;
+    let rowKey: unknown = undefined;
+    let rowX = 0;
+    let rowY = 0;
+    const items: Item[] = rs.items.map((ri: any, ii: number) => {
+      const at = `${where}, componente ${ii + 1}`;
+      if (!ri || typeof ri !== 'object') throw new Error(`${at}: precisa ser um objeto.`);
+      const kind = ri.kind as ItemKind;
+      if (!ITEM_KINDS.includes(kind)) throw new Error(`${at}: kind "${String(ri.kind)}" não existe.`);
+      const size = defaultSize(kind, device);
+      const auto = num(ri.x) === undefined || num(ri.y) === undefined;
+      let w = num(ri.w) ?? size.w;
+      let h = num(ri.h) ?? size.h;
+      let x = num(ri.x);
+      let y = num(ri.y);
+      if (auto) {
+        if (kind === 'navbar') {
+          x ??= 0;
+          y ??= top;
+          top = y + h;
+          cursorY = Math.max(cursorY, top + GAP);
+          rowKey = undefined;
+        } else if (kind === 'sidebar') {
+          x ??= 0;
+          y ??= top;
+          if (num(ri.h) === undefined) h = Math.max(h, dev.h - y);
+          left = x + w + MARGIN;
+          cursorY = y + MARGIN;
+          rowKey = undefined;
+        } else if (kind === 'tabbar') {
+          x ??= 0;
+          y ??= dev.h - h;
+        } else {
+          const room = dev.w - left - MARGIN;
+          if (num(ri.w) === undefined) w = Math.min(w, room);
+          if (ri.row !== undefined && ri.row === rowKey) {
+            x ??= rowX;
+            y ??= rowY;
+          } else {
+            x ??= left;
+            y ??= cursorY;
+            rowKey = ri.row;
+            rowY = y;
+          }
+          rowX = x + w + 16;
+          cursorY = Math.max(cursorY, y + h + GAP);
+        }
+      }
+      else if (kind !== 'tabbar' && kind !== 'sidebar' && kind !== 'modal') {
+        // posição dada à mão: o que vier depois sem posição continua embaixo dele
+        cursorY = Math.max(cursorY, y! + h + GAP);
+        rowKey = undefined;
+      }
+      w = Math.max(8, Math.min(w, dev.w * 2));
+      h = Math.max(8, Math.min(h, 5000));
+      let id = str(ri.id, 80) || `i${ii + 1}`;
+      while (ids.has(id)) id += '_';
+      ids.add(id);
+      const item: Item = { id, kind, x: Math.round(x!), y: Math.round(y!), w: Math.round(w), h: Math.round(h) };
+      const text = str(ri.text);
+      if (text !== undefined) item.text = text;
+      const variant = str(ri.variant, 20);
+      if (variant) {
+        const ok = KIND_INFO[kind].variants;
+        if (!ok?.includes(variant)) throw new Error(`${at}: variant "${variant}" não existe${ok ? ` (use ${ok.join(', ')})` : ''}.`);
+        item.variant = variant;
+      }
+      if (ri.req !== undefined && ri.req !== null) {
+        const req = typeof ri.req === 'string' ? { kind: 'func', text: ri.req } : ri.req;
+        const rk = (req.kind ?? 'func') as ReqKind;
+        if (!(rk in REQ_KINDS)) throw new Error(`${at}: req.kind "${String(req.kind)}" não existe: use func, rule ou nfr.`);
+        const rt = str(req.text, 4000)?.trim();
+        if (rt) item.req = { kind: rk, text: rt };
+      }
+      const to = str(ri.to, 120);
+      if (to) links.set(item, to);
+      return item;
+    });
+    // componentes "colados" à barra de baixo ficariam escondidos por ela
+    const tab = items.find((i) => i.kind === 'tabbar');
+    if (tab) {
+      const bottom = Math.max(...items.filter((i) => i !== tab).map((i) => i.y + i.h), 0);
+      if (bottom + GAP > tab.y && rs.items.find((ri: any) => ri.kind === 'tabbar' && num(ri.y) === undefined)) tab.y = bottom + GAP;
+    }
+    const screen: Screen & { links: Map<Item, string> } = { id: str(rs.id, 80) || `s${si + 1}`, name: str(rs.name, 120)?.trim() || `Tela ${si + 1}`, items, links };
+    const note = str(rs.note, 4000)?.trim();
+    if (note) screen.note = note;
+    return screen;
+  });
+
+  const seen = new Set<string>();
+  for (const s of screens) {
+    while (seen.has(s.id)) s.id += '_';
+    seen.add(s.id);
+  }
+  const byRef = new Map<string, string>();
+  for (const s of screens) byRef.set(s.name.toLowerCase(), s.id);
+  for (const s of screens) byRef.set(s.id.toLowerCase(), s.id);
+  const out: Wire = { device, screens: [] };
+  const title = str(r.title, 200)?.trim();
+  if (title) out.title = title;
+  for (const { links, ...s } of screens) {
+    for (const [item, ref] of links) {
+      const target = byRef.get(ref.toLowerCase());
+      if (!target) throw new Error(`Tela "${s.name}": o link "${ref}" não aponta para nenhuma tela.`);
+      item.to = target;
+    }
+    out.screens.push(s);
+  }
+  return out;
+}
+
+export interface NumberedReq {
+  code: string;
+  req: Req;
+  item: Item;
+  screen: Screen;
+}
+
+/** numera os requisitos na ordem de leitura: tela por tela, de cima para baixo */
+export function numberReqs(w: Wire): NumberedReq[] {
+  const count: Record<ReqKind, number> = { func: 0, rule: 0, nfr: 0 };
+  const out: NumberedReq[] = [];
+  for (const screen of w.screens) {
+    const ordered = [...screen.items].sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const item of ordered) {
+      if (!item.req) continue;
+      const n = ++count[item.req.kind];
+      out.push({ code: `${REQ_KINDS[item.req.kind].prefix}${String(n).padStart(2, '0')}`, req: item.req, item, screen });
+    }
+  }
+  return out;
+}
+
+/** como o componente se chama na lista de requisitos: Botão "Entrar" */
+export function itemName(i: Item) {
+  const first = KIND_INFO[i.kind].hint?.startsWith('itens') || i.kind === 'tabs' || i.kind === 'table' || i.kind === 'radio' ? '' : (i.text ?? '').split('\n')[0]!.trim();
+  return first ? `${KIND_INFO[i.kind].label} "${first.length > 40 ? first.slice(0, 39) + '…' : first}"` : KIND_INFO[i.kind].label;
+}
+
+/** os requisitos em Markdown, para copiar para um documento ou issue */
+export function reqsMarkdown(w: Wire): string {
+  const reqs = numberReqs(w);
+  const names = new Map(w.screens.map((s) => [s.id, s.name]));
+  const lines: string[] = [`## Requisitos${w.title ? `: ${w.title}` : ''}`];
+  for (const s of w.screens) {
+    const mine = reqs.filter((r) => r.screen === s);
+    const flows = s.items.filter((i) => i.to && !i.req);
+    if (!mine.length && !s.note && !flows.length) continue;
+    lines.push('', `### ${s.name}`);
+    if (s.note) lines.push('', s.note);
+    if (mine.length || flows.length) lines.push('');
+    for (const r of mine) lines.push(`- **${r.code}** (${itemName(r.item)}): ${r.req.text}${r.item.to ? ` → leva a "${names.get(r.item.to)}"` : ''}`);
+    for (const i of flows) lines.push(`- ${itemName(i)} → leva a "${names.get(i.to!)}"`);
+  }
+  if (lines.length === 1) lines.push('', 'Nenhum requisito anotado ainda.');
+  return lines.join('\n');
+}
+
+/** o que a busca e o Claude leem do wireframe */
+export function wireText(w: Wire): string {
+  const parts = [w.title ?? ''];
+  for (const s of w.screens) {
+    parts.push(s.name, s.note ?? '');
+    for (const i of s.items) parts.push(i.text ?? '', i.req?.text ?? '');
+  }
+  return parts.filter(Boolean).join(' · ');
+}

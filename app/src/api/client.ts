@@ -1,6 +1,10 @@
 import { logError } from '../lib/errlog';
 
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+/** App do Tauri no celular (Android): sem servidor embutido nem barra de janela, sempre conectado a um servidor. */
+export const isMobileApp = isDesktop && /Android|iPhone|iPad/i.test(navigator.userAgent);
+/** Servidor da Seygo, usado de partida no login do app. */
+export const DEFAULT_SERVER = 'https://caderno.seygo.dev.br';
 
 function read(key: string) {
   try {

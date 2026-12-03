@@ -20,11 +20,12 @@ import './styles/anim.css';
 import './styles/identity.css';
 import './styles/motion.css';
 import { initAppearance } from './lib/theme';
-import { isDesktop } from './api/client';
+import { isDesktop, isMobileApp } from './api/client';
 
 openLinksExternally();
 initAppearance();
-if (isDesktop) document.documentElement.dataset.desktop = '';
+if (isDesktop && !isMobileApp) document.documentElement.dataset.desktop = '';
+if (isMobileApp) document.documentElement.dataset.mobileApp = '';
 
 installErrorCapture();
 

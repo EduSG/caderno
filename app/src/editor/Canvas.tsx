@@ -1,8 +1,11 @@
-import { Copy, DotsSixVertical, FilmStrip, Image as ImageIcon, PencilLine, TextAa, Trash } from '@phosphor-icons/react';
+import { Copy, DotsSixVertical, FilmStrip, Image as ImageIcon, PencilLine, TextAa, Trash, Layout } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { AnimBlock } from '../anim/AnimBlock';
 import { AnimDialog } from '../anim/AnimDialog';
 import { parseAnim, type Anim } from '../anim/types';
+import { parseWire, type Wire } from '../wire/types';
+import { WireBlock } from '../wire/WireBlock';
+import { WireDialog } from '../wire/WireDialog';
 import { api } from '../api/client';
 import type { Block, BlockType, Width } from '../api/types';
 import { imageFiles, hasOwnText } from '../lib/images';
@@ -16,7 +19,7 @@ import { TextBlock } from './TextBlock';
 const GUTTER = 12;
 const NARROW = 700;
 const rowsFor = (px: number) => Math.max(MIN_H, Math.ceil((px + GUTTER) / ROW));
-// desenhos e animações têm a altura que a pessoa escolher; o resto cresce com o conteúdo
+// desenhos e animações têm a altura que a pessoa escolher; o resto (wireframes incluídos) cresce com o conteúdo
 const autoHeight = (b: Block) => b.type !== 'drawing' && b.type !== 'anim';
 const uid = () => crypto.randomUUID();
 
@@ -25,8 +28,8 @@ const newBlock = (type: BlockType, data: Record<string, any> = {}): Block => ({
   type,
   x: 0,
   y: 0,
-  w: type === 'text' ? 12 : type === 'anim' ? COLS : COLS / 2,
-  h: type === 'drawing' ? 48 : type === 'image' ? 30 : type === 'anim' ? 58 : MIN_H,
+  w: type === 'text' ? 12 : type === 'anim' || type === 'wire' ? COLS : COLS / 2,
+  h: type === 'drawing' ? 48 : type === 'image' ? 30 : type === 'anim' ? 58 : type === 'wire' ? 90 : MIN_H,
   data,
 });
 
@@ -49,6 +52,7 @@ export function Canvas({ blocks, width, actions, update }: Props) {
   const [dropAt, setDropAt] = useState<{ x: number; y: number; w: number } | null>(null);
   const [drawingId, setDrawingId] = useState('');
   const [newAnim, setNewAnim] = useState(false);
+  const [newWire, setNewWire] = useState(false);
   const undo = useRef<(() => void)[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const pendingImage = useRef<(assetId: string) => Block[] | void>(undefined);
@@ -358,6 +362,9 @@ export function Canvas({ blocks, width, actions, update }: Props) {
               {b.type === 'anim' && (
                 <SafeAnim data={b.data.anim} onChange={(anim) => update((list) => list.map((i) => (i.id === b.id ? { ...i, data: { ...i.data, anim } } : i)))} />
               )}
+              {b.type === 'wire' && (
+                <SafeWire data={b.data.wire} startEditing={focusId === b.id} onChange={(wire) => update((list) => list.map((i) => (i.id === b.id ? { ...i, data: { ...i.data, wire } } : i)))} />
+              )}
               {b.type === 'image' && (
                 <ImageBlock
                   assetId={b.data.assetId}
@@ -381,8 +388,12 @@ export function Canvas({ blocks, width, actions, update }: Props) {
         <button onClick={() => setNewAnim(true)}>
           <FilmStrip /> Animação
         </button>
+        <button onClick={() => setNewWire(true)}>
+          <Layout /> Wireframe
+        </button>
         {!narrow && <span>Duplo clique em um espaço vazio cria um texto ali. Imagens podem ser coladas (Ctrl+V) ou arrastadas.</span>}
       </div>
+      {newWire && <WireDialog onClose={() => setNewWire(false)} onSubmit={(wire) => atEnd(newBlock('wire', { wire }))} />}
       {newAnim && <AnimDialog onClose={() => setNewAnim(false)} onSubmit={(anim) => atEnd(newBlock('anim', { anim }))} />}
       <input
         ref={fileInput}
@@ -410,6 +421,18 @@ function SafeAnim({ data, onChange }: { data: unknown; onChange: (a: Anim) => vo
   }, [data]);
   if (parsed.anim) return <AnimBlock anim={parsed.anim} onChange={onChange} />;
   return <p className="anim-broken">Animação inválida: {parsed.error}</p>;
+}
+
+function SafeWire({ data, startEditing, onChange }: { data: unknown; startEditing: boolean; onChange: (w: Wire) => void }) {
+  const parsed = useMemo(() => {
+    try {
+      return { wire: parseWire(data) };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }, [data]);
+  if (parsed.wire) return <WireBlock wire={parsed.wire} startEditing={startEditing} onChange={onChange} />;
+  return <p className="anim-broken">Wireframe inválido: {parsed.error}</p>;
 }
 
 function BlockFrame(props: {

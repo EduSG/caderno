@@ -2,7 +2,9 @@
 // "decorations": false) e esta entra no lugar, com as bolinhas à direita.
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
-import { isDesktop } from '../api/client';
+import { isDesktop as isTauri, isMobileApp } from '../api/client';
+
+const isDesktop = isTauri && !isMobileApp;
 
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);

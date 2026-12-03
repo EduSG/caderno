@@ -2,7 +2,7 @@
 import { ArrowsLeftRight, Bug, Database, GearSix, Keyboard, Layout, Palette, Sparkle, SquaresFour, UserCircle } from '@phosphor-icons/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
-import { isDesktop, session } from '../api/client';
+import { isDesktop, isMobileApp, session } from '../api/client';
 import { localDataDir } from '../lib/desktop';
 import { localOnly } from '../lib/edition';
 import { Header, SectionTitle } from '../ui/common';
@@ -99,7 +99,7 @@ export function Settings({ onDisconnect }: { onDisconnect: () => void }) {
           )}
           {!localOnly && (
             <button className="btn" onClick={onDisconnect}>
-              {session.local ? 'Trocar para um servidor' : isDesktop ? 'Desconectar do servidor' : 'Sair'}
+              {session.local ? 'Trocar para um servidor' : isDesktop && !isMobileApp ? 'Desconectar do servidor' : 'Sair'}
             </button>
           )}
         </section>

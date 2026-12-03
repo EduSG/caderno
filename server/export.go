@@ -59,6 +59,7 @@ type exportBlock struct {
 		AssetID  string                     `json:"assetId"`
 		Caption  string                     `json:"caption"`
 		Anim     map[string]any             `json:"anim"`
+		Wire     map[string]any             `json:"wire"`
 	} `json:"data"`
 }
 
@@ -206,6 +207,11 @@ func (s *server) exportMarkdown() ([]byte, error) {
 				// o Obsidian não toca a animação: sai o código e o roteiro dos passos
 				if b.Data.Anim != nil {
 					parts = append(parts, animationSummary(b.Data.Anim))
+				}
+			case "wire":
+				// no Obsidian, as telas viram a lista de componentes e de requisitos
+				if b.Data.Wire != nil {
+					parts = append(parts, wireframeSummary(b.Data.Wire))
 				}
 			case "image":
 				name, done := assets[b.Data.AssetID]

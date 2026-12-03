@@ -1,6 +1,6 @@
 import { CloudArrowUp, Database, Desktop, Trash } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
-import { api, ApiError, isDesktop, session } from '../api/client';
+import { api, ApiError, DEFAULT_SERVER, isDesktop, isMobileApp, session } from '../api/client';
 import { refresh, useBackupStatus, useTrash } from '../api/queries';
 import { mutate } from '../lib/actions';
 import { saveBytes, startLocalServer } from '../lib/desktop';
@@ -133,8 +133,6 @@ export function Backup() {
 }
 
 
-const DEFAULT_SERVER = 'https://caderno.seygo.dev.br';
-
 export function Connect({ onDone }: { onDone: () => void }) {
   const [server, setServer] = useState(session.server || DEFAULT_SERVER);
   const [username, setUsername] = useState('');
@@ -142,7 +140,7 @@ export function Connect({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const [remote, setRemote] = useState(!!session.server && !session.local);
+  const [remote, setRemote] = useState(isMobileApp || (!!session.server && !session.local));
 
   async function local() {
     setError('');
@@ -229,7 +227,7 @@ export function Connect({ onDone }: { onDone: () => void }) {
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
         <p className="muted small">A mesma conta Seygo dos outros sistemas.</p>
-        {isDesktop && (
+        {isDesktop && !isMobileApp && (
           <button type="button" className="btn ghost small" onClick={() => setRemote(false)}>
             Voltar
           </button>

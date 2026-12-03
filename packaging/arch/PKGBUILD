@@ -1,7 +1,7 @@
 # Compila a partir desta pasta de código: cd packaging/arch && makepkg -si
 pkgname=caderno
 pkgver=0.7.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Caderno de estudos com página livre, Excalidraw e revisão espaçada"
 arch=('x86_64')
 license=('MIT')
