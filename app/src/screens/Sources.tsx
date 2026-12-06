@@ -6,6 +6,7 @@ import { refresh, usePages, useSources } from '../api/queries';
 import type { Source, SourceKind, SourceStatus } from '../api/types';
 import { mutate, useNewPage } from '../lib/actions';
 import { KIND, SOURCE_STATUS } from '../lib/format';
+import { useSelectedItem } from '../lib/selected';
 import { Empty, Header, Progress, TopicDot, TopicSelect } from '../ui/common';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
 import { bumpSource } from './Today';
@@ -18,6 +19,8 @@ export function Sources() {
   const { data: sources } = useSources();
   const { data: pages = [] } = usePages();
   const [editing, setEditing] = useState<Source | null>(null);
+  const selected = useSelectedItem(sources);
+  const open = editing ?? selected.item;
   const [kind, setKind] = useState('');
   const newPage = useNewPage();
   const shown = (sources ?? []).filter((s) => !kind || s.kind === kind);
@@ -106,7 +109,7 @@ export function Sources() {
           );
         })}
       </div>
-      {editing && <SourceForm source={editing} onClose={() => setEditing(null)} />}
+      {open && <SourceForm key={open.id || 'nova'} source={open} onClose={() => { setEditing(null); selected.clear(); }} />}
     </>
   );
 }

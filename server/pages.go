@@ -338,10 +338,11 @@ func (s *server) pageRoutes(r fiber.Router) {
 			return c.JSON(out)
 		}
 		// \x02 e \x03 marcam o trecho encontrado; o cliente faz o destaque sem innerHTML.
+		topic := c.Query("topic")
 		rows, err := s.db.Query(`SELECT p.id, p.title, snippet(pages_fts, 2, char(2), char(3), '…', 14)
 			FROM pages_fts JOIN pages p ON p.id = pages_fts.page_id
-			WHERE pages_fts MATCH ? AND p.deleted_at IS NULL
-			ORDER BY bm25(pages_fts, 0, 8, 1, 4) LIMIT 30`, q)
+			WHERE pages_fts MATCH ? AND p.deleted_at IS NULL AND (? = '' OR p.topic_id = ?)
+			ORDER BY bm25(pages_fts, 0, 8, 1, 4) LIMIT 30`, q, topic, topic)
 		if err != nil {
 			return err
 		}

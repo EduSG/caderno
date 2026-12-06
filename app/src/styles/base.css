@@ -216,11 +216,14 @@ aside nav a:hover, .recent a:hover { background: var(--surface); color: var(--te
 aside a.active { background: var(--raised); color: var(--text); }
 aside nav svg { font-size: 15px; flex: none; }
 aside nav em { margin-left: auto; font: 500 11px var(--mono); color: var(--accent); }
-.recent { flex: 1; overflow: auto; margin-top: 16px; min-height: 0;
+.sidebar-scroll { flex: 1; overflow: auto; min-height: 0;
   /* no WebKitGTK (app do Linux) a barra de rolagem fica por cima do conteúdo: o espaço à
      direita é dela, para não cobrir a lixeira das linhas; a margem negativa usa o
      espaçamento da barra lateral, e as linhas quase não perdem largura */
   margin-right: -6px; padding-right: 10px; }
+.recent { margin-top: 12px; }
+.nav-group { margin-top: 12px; }
+.nav-group h4 { margin: 0 8px 4px; font-size: 11px; font-weight: 500; color: var(--muted); }
 .recent h4 { margin: 0 8px 4px; font-size: 11px; font-weight: 500; color: var(--faint); }
 .recent a span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .recent .topic i, .recent .muted { flex: none; width: 6px; height: 6px; overflow: hidden; }
@@ -271,6 +274,14 @@ aside nav em { margin-left: auto; font: 500 11px var(--mono); color: var(--accen
 .palette-list button, .menu button { display: flex; width: 100%; text-align: left; border-radius: var(--radius); padding: 6px 10px; }
 .palette-list button { flex-direction: column; }
 .palette-list small { color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.palette-filters { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.palette-filters select { flex: 1; min-width: 0; }
+.palette-status { margin: 10px 16px; color: var(--muted); }
+.palette-label { width: 100%; }
+.palette-label .palette-kind { margin-left: auto; flex: none; }
+.create-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-tabs { display: inline-flex; gap: 2px; }
+.study-tabs [aria-current='page'] { background: var(--raised); color: var(--text); }
 mark { background: transparent; color: var(--accent); }
 [role='option'][aria-selected='true'] { background: var(--raised); }
 .menu { position: fixed; z-index: 100; width: 250px; max-height: 300px; overflow: auto; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
@@ -290,16 +301,20 @@ mark { background: transparent; color: var(--accent); }
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .shell > aside { position: fixed; inset: 0 auto 0 0; width: min(288px, 86vw); z-index: 60; transform: translateX(-100%); transition: transform 0.16s ease-out; }
-  .nav-open > aside { transform: none; }
+  .shell > aside { position: fixed; inset: 0 auto 0 0; width: min(288px, 86vw); z-index: 60; visibility: hidden; transform: translateX(-100%); transition: transform 0.16s ease-out; }
+  .nav-open > aside { transform: none; visibility: visible; }
   .nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 55; background: var(--backdrop); }
-  .nav-toggle { display: grid; place-items: center; position: fixed; left: 8px; top: 8px; width: 28px; height: 28px; z-index: 50; font-size: 17px; }
+  .nav-toggle { display: grid; place-items: center; position: fixed; left: 3px; top: 1px; width: 42px; height: 42px; z-index: 65; font-size: 19px; }
+  .nav-open .brand { padding-left: 40px; }
   .topbar { padding-left: 46px; }
   .cols, .cols.three { grid-template-columns: 1fr; }
 }
 
 /* ---------- árvore de páginas ---------- */
 .recent h4:not(:first-child) { margin-top: 16px; }
+.page-tree { margin-top: 12px; }
+.page-tree summary { padding: 5px 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.page-tree summary svg { vertical-align: text-bottom; }
 .tree-row { display: flex; align-items: center; border-radius: var(--radius); }
 .tree-row:hover { background: var(--surface); }
 .tree-row .recent a, .recent .tree-row a { flex: 1; min-width: 0; padding: 0 4px; }

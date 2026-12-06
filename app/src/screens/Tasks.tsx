@@ -15,19 +15,33 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CheckCircle, CircleDashed, CircleHalf, HourglassMedium, Kanban, ListChecks, Plus, Tray, Warning } from '@phosphor-icons/react';
+import { CalendarPlus, CheckCircle, CircleDashed, CircleHalf, HourglassMedium, Kanban, ListBullets, ListChecks, Plus, Tray, Warning } from '@phosphor-icons/react';
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { refresh, useSpaces, useTasks } from '../api/queries';
-import type { Task, TaskStatus } from '../api/types';
+import type { CalEvent, Task, TaskStatus } from '../api/types';
 import { TOPIC_COLORS } from '../lib/format';
-import { between, inSpace, moveTask, saveTask, TASK_ORDER, TASK_STATUS, useSpaceFilter } from '../lib/planner';
+import { between, changeTaskStatus, inSpace, moveTask, saveTask, TASK_ORDER, TASK_STATUS, taskReservation, useSpaceFilter } from '../lib/planner';
+import { useSelectedItem } from '../lib/selected';
 import { Header } from '../ui/common';
 import { DueChip, PriorityMark, SpaceDot, SpaceTabs } from '../ui/planner';
 import { toast } from '../ui/toast';
 import { blankTask, TaskDialog } from './TaskDialog';
+import { EventDialog } from './EventDialog';
 
 type Columns = Record<TaskStatus, string[]>;
+type TaskView = 'list' | 'board';
+const taskViewKey = 'caderno.tasks.view';
+
+function defaultView(): TaskView {
+  try {
+    const saved = localStorage.getItem(taskViewKey);
+    if (saved === 'board' || saved === 'list') return saved;
+  } catch {
+    /* preferência opcional */
+  }
+  return matchMedia('(max-width: 900px)').matches ? 'list' : 'board';
+}
 
 // Primeiro o que está sob o ponteiro (cartão antes da coluna). Só pelos cantos,
 // uma coluna vazia e alta perdia para o próprio cartão de origem.
@@ -167,6 +181,9 @@ export function Tasks() {
   const { data: spaces } = useSpaces();
   const filter = useSpaceFilter();
   const [open, setOpen] = useState<Task | null>(null);
+  const selected = useSelectedItem(tasks);
+  const [view, setView] = useState<TaskView>(defaultView);
+  const [reservation, setReservation] = useState<CalEvent | null>(null);
   const [dragging, setDragging] = useState<Columns | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const moved = useRef(false);
@@ -232,17 +249,27 @@ export function Tasks() {
   }
 
   const open_ = (t: Task) => !moved.current && setOpen(t);
+  const editing = open ?? selected.item;
+
+  function chooseView(next: TaskView) {
+    setView(next);
+    try { localStorage.setItem(taskViewKey, next); } catch { /* preferência opcional */ }
+  }
 
   return (
     <>
       <Header title="Tarefas" icon={<Kanban weight="duotone" />}>
         <SpaceTabs />
+        <div className="segmented" role="group" aria-label="Visualização de tarefas">
+          <button className={view === 'board' ? 'on' : ''} aria-pressed={view === 'board'} onClick={() => chooseView('board')}><Kanban /> Quadro</button>
+          <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => chooseView('list')}><ListBullets /> Lista</button>
+        </div>
         <button className="btn primary" onClick={() => setOpen(blankTask({ spaceId: activeSpace?.id ?? null }))}>
           <Plus /> Nova tarefa
         </button>
       </Header>
       {spaces && !spaces.length && <FirstSpaces />}
-      <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => (setDragging(null), setActiveId(null))}>
+      {view === 'board' ? <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => (setDragging(null), setActiveId(null))}>
         <div className="kanban">
           {TASK_ORDER.map((status) => (
             <Column key={status} status={status} ids={cols[status]} tasks={byId} showSpace={!activeSpace} warning={status === 'fazendo' ? wip : undefined} onOpen={open_}>
@@ -253,8 +280,38 @@ export function Tasks() {
         <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>
           {activeId && byId.get(activeId) && <TaskCard task={byId.get(activeId)!} showSpace={!activeSpace} overlay />}
         </DragOverlay>
-      </DndContext>
-      {open && <TaskDialog key={open.id || 'nova'} task={open} onClose={() => setOpen(null)} />}
+      </DndContext> : (
+        <div className="scroll task-list">
+          {TASK_ORDER.map((status) => (
+            <section key={status}>
+              <h2>{TASK_STATUS[status]} <small>{columns[status].length}</small></h2>
+              {status === 'fazendo' && wip && <p className="clash"><Warning /> Limite de tarefas em andamento: {wip}</p>}
+              {columns[status].map((id) => {
+                const task = byId.get(id)!;
+                return (
+                  <div className="task-list-row" key={id}>
+                    <button className="row line task-row" onClick={() => setOpen(task)}>
+                      <PriorityMark value={task.priority} />
+                      {!activeSpace && <SpaceDot id={task.spaceId} name={false} />}
+                      <span className="grow">{task.title}</span>
+                      <DueChip task={task} />
+                    </button>
+                    <select aria-label={`Status de ${task.title}`} value={status} onChange={(e) => void changeTaskStatus(task, e.target.value as TaskStatus, tasks ?? [])}>
+                      {TASK_ORDER.map((option) => <option key={option} value={option}>{TASK_STATUS[option]}</option>)}
+                    </select>
+                    {status !== 'feito' && (
+                      <button className="btn ghost task-schedule" aria-label={`Agendar ${task.title}`} title="Agendar" onClick={() => setReservation(taskReservation(task))}><CalendarPlus /></button>
+                    )}
+                  </div>
+                );
+              })}
+              {status === 'entrada' && <QuickAdd spaceId={activeSpace?.id ?? null} />}
+            </section>
+          ))}
+        </div>
+      )}
+      {editing && <TaskDialog key={editing.id || 'nova'} task={editing} onClose={() => { setOpen(null); selected.clear(); }} />}
+      {reservation && <EventDialog initial={reservation} onClose={() => setReservation(null)} />}
     </>
   );
 }

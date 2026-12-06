@@ -6,13 +6,17 @@ import { refresh, useCards } from '../api/queries';
 import type { Card } from '../api/types';
 import { mutate } from '../lib/actions';
 import { interval, untitled } from '../lib/format';
+import { useSelectedItem } from '../lib/selected';
 import { Empty, Header } from '../ui/common';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
+import { StudyTabs } from '../ui/StudyTabs';
 
 export function Cards() {
   const { data: cards } = useCards();
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<Card | null>(null);
+  const selected = useSelectedItem(cards);
+  const open = editing ?? selected.item;
   const q = text.toLowerCase();
   const shown = (cards ?? []).filter((c) => `${c.front} ${c.back} ${c.pageTitle ?? ''}`.toLowerCase().includes(q));
   const next = (c: Card) => (c.suspended ? 'suspenso' : c.due <= Date.now() ? 'agora' : `em ${interval(c.due - Date.now())}`);
@@ -20,6 +24,7 @@ export function Cards() {
   return (
     <>
       <Header title="Cartões" icon={<CardsThree weight="duotone" />}>
+        <StudyTabs cards />
         <input placeholder="Filtrar" value={text} onChange={(e) => setText(e.target.value)} />
       </Header>
       <div className="scroll">
@@ -70,7 +75,7 @@ export function Cards() {
           </table>
         )}
       </div>
-      {editing && <CardEdit card={editing} onClose={() => setEditing(null)} />}
+      {open && <CardEdit key={open.id} card={open} onClose={() => { setEditing(null); selected.clear(); }} />}
     </>
   );
 }

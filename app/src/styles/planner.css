@@ -216,3 +216,17 @@ input.switch:checked { background: var(--accent); }
   .kanban-col { scroll-snap-align: start; }
   .theme-cards { grid-template-columns: 1fr 1fr; }
 }
+
+.task-list { padding: 0 16px 32px; }
+.task-list section { max-width: 850px; margin: 18px auto 0; }
+.task-list h2 { font-size: 14px; margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.task-list h2 small { margin-left: 6px; color: var(--muted); }
+.task-list-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.task-list-row .task-row { flex: 1; min-width: 0; border-bottom: 0; }
+.task-list-row .task-row .grow { min-width: 0; overflow-wrap: anywhere; }
+.task-list-row select { flex: 0 1 auto; max-width: 42%; min-width: 0; }
+.task-list-row .task-schedule { flex: none; padding: 0 8px; }
+@media (pointer: coarse) {
+  .task-list-row :is(button, select), .today-task-row .btn { min-height: 44px; }
+  .task-list-row .task-schedule, .today-task-row .btn { min-width: 44px; }
+}

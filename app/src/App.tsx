@@ -85,6 +85,7 @@ export function App() {
             <Route path="/tarefas" element={<Tasks />} />
             <Route path="/paginas" element={<Library />} />
             <Route path="/revisar" element={<Review />} />
+            <Route path="/revisar/cartoes" element={<Cards />} />
             <Route path="/cartoes" element={<Cards />} />
             <Route path="/fontes" element={<Sources />} />
             <Route path="/areas" element={<Topics />} />

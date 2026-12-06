@@ -84,6 +84,12 @@ export async function moveTask(id: string, status: TaskStatus, position: number)
   void refresh('tasks');
 }
 
+export function changeTaskStatus(task: Task, status: TaskStatus, tasks: Task[]) {
+  if (task.status === status) return;
+  const last = tasks.filter((t) => t.status === status).sort((a, b) => a.position - b.position).at(-1);
+  return moveTask(task.id, status, between(last?.position, undefined));
+}
+
 export async function saveTask(task: Partial<Task> & { title: string }) {
   if (task.id) {
     patchTasks((list) => list.map((t) => (t.id === task.id ? { ...t, ...task } : t)));
@@ -183,6 +189,23 @@ export function newEvent(start: number, minutes = 60, patch: Partial<CalEvent> =
     id: '', spaceId: null, taskId: null, title: '', notes: '', allDay: false,
     startAt: start, endAt: start + minutes * 60_000, startDate: '', endDate: '',
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, repeat: '', repeatUntil: '', exdates: [], ...patch,
+  };
+}
+
+export function taskReservation(task: Task) {
+  const start = new Date();
+  start.setMinutes(start.getMinutes() < 30 ? 30 : 60, 0, 0);
+  return newEvent(start.getTime(), 60, { title: task.title, taskId: task.id, spaceId: task.spaceId });
+}
+
+export function editOccurrence(occ: Occurrence): CalEvent {
+  const event = occ.event;
+  return {
+    ...event,
+    startAt: occ.start,
+    endAt: occ.end,
+    startDate: occ.allDay ? occ.startDate : event.startDate,
+    endDate: occ.allDay ? occ.endDate : event.endDate,
   };
 }
 

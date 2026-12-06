@@ -1,5 +1,6 @@
 import { Copy, DotsSixVertical, FilmStrip, Image as ImageIcon, PencilLine, TextAa, Trash, Layout } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimBlock } from '../anim/AnimBlock';
 import { AnimDialog } from '../anim/AnimDialog';
 import { parseAnim, type Anim } from '../anim/types';
@@ -41,9 +42,10 @@ interface Props {
   actions: MutableRefObject<Omit<EditorActions, 'addBlock'>>;
   /** persist=false: ajuste de altura causado só pela medição na tela */
   update: (fn: (b: Block[]) => Block[], persist?: boolean) => void;
+  insertTarget: HTMLElement | null;
 }
 
-export function Canvas({ blocks, width, actions, update }: Props) {
+export function Canvas({ blocks, width, actions, update, insertTarget }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
   const [drag, setDrag] = useState<{ id: string; preview: Block[] } | null>(null);
@@ -311,6 +313,13 @@ export function Canvas({ blocks, width, actions, update }: Props) {
 
   const shown = drag?.preview ?? blocks;
   const ordered = narrow ? readingOrder(shown) : shown;
+  const adders = [
+    { label: 'Texto', icon: <TextAa />, add: () => atEnd(newBlock('text')) },
+    { label: 'Desenho', icon: <PencilLine />, add: () => atEnd(newBlock('drawing')) },
+    { label: 'Imagem', icon: <ImageIcon />, add: () => withImage((assetId) => atEnd(newBlock('image', { assetId, caption: '' }))) },
+    { label: 'Animação', icon: <FilmStrip />, add: () => setNewAnim(true) },
+    { label: 'Wireframe', icon: <Layout />, add: () => setNewWire(true) },
+  ];
 
   return (
     <div className={`canvas-wrap width-${width}`}>
@@ -375,22 +384,14 @@ export function Canvas({ blocks, width, actions, update }: Props) {
             </BlockFrame>
           ))}
       </div>
+      {insertTarget && createPortal(adders.map(({ label, icon, add }) => (
+        <button key={label} onClick={() => {
+          insertTarget.closest('details')?.removeAttribute('open');
+          add();
+        }}>{icon} {label}</button>
+      )), insertTarget)}
       <div className="adders">
-        <button onClick={() => atEnd(newBlock('text'))}>
-          <TextAa /> Texto
-        </button>
-        <button onClick={() => atEnd(newBlock('drawing'))}>
-          <PencilLine /> Desenho
-        </button>
-        <button onClick={() => withImage((assetId) => atEnd(newBlock('image', { assetId, caption: '' })))}>
-          <ImageIcon /> Imagem
-        </button>
-        <button onClick={() => setNewAnim(true)}>
-          <FilmStrip /> Animação
-        </button>
-        <button onClick={() => setNewWire(true)}>
-          <Layout /> Wireframe
-        </button>
+        {adders.map(({ label, icon, add }) => <button key={label} onClick={add}>{icon} {label}</button>)}
         {!narrow && <span>Duplo clique em um espaço vazio cria um texto ali. Imagens podem ser coladas (Ctrl+V) ou arrastadas.</span>}
       </div>
       {newWire && <WireDialog onClose={() => setNewWire(false)} onSubmit={(wire) => atEnd(newBlock('wire', { wire }))} />}

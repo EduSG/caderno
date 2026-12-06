@@ -108,10 +108,10 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
   const count = (n: TreeNode): number => 1 + n.children.reduce((a, c) => a + count(c), 0);
 
   return (
-    <>
-      <h4>
+    <details className="page-tree" open>
+      <summary>
         <TreeStructure /> Páginas por área
-      </h4>
+      </summary>
       {groups.map(({ topic, nodes }) => {
         const expanded = !open.has(closedKey(topic.id));
         return (
@@ -142,6 +142,6 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
         </div>
       )}
       {deleting && <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} />}
-    </>
+    </details>
   );
 }

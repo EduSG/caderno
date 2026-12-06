@@ -1,13 +1,13 @@
 import { CalendarPlus, Play, Plus, Trash, X } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { usePages } from '../api/queries';
 import type { Task, TaskStatus } from '../api/types';
 import { startTimer } from '../lib/actions';
 import { untitled } from '../lib/format';
-import { deleteTask, PRIORITY, saveTask, TASK_ORDER, TASK_STATUS } from '../lib/planner';
+import { deleteTask, PRIORITY, saveTask, TASK_ORDER, TASK_STATUS, taskReservation } from '../lib/planner';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
 import { SpaceSelect } from '../ui/planner';
+import { EventDialog } from './EventDialog';
 
 export const blankTask = (patch: Partial<Task> = {}): Task => ({
   id: '', spaceId: null, title: '', notes: '', status: 'entrada', priority: 0, dueDate: '', waitingFor: '',
@@ -17,7 +17,7 @@ export const blankTask = (patch: Partial<Task> = {}): Task => ({
 export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   const [t, setT] = useState(task);
   const [item, setItem] = useState('');
-  const navigate = useNavigate();
+  const [planning, setPlanning] = useState(false);
   const pages = usePages().data ?? [];
   const set = (patch: Partial<Task>) => setT((cur) => ({ ...cur, ...patch }));
   const addItem = () => {
@@ -26,6 +26,8 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
     setItem('');
   };
   const done = t.checklist.filter((c) => c.done).length;
+
+  if (planning) return <EventDialog initial={taskReservation(task)} onClose={() => setPlanning(false)} />;
 
   return (
     <FormDialog
@@ -43,7 +45,7 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
             <button type="button" className="btn ghost" title="Cronometrar esta tarefa" onClick={() => void startTimer({ taskId: t.id, pageId: t.pageId }).then(onClose)}>
               <Play /> Cronometrar
             </button>
-            <button type="button" className="btn ghost" title="Reservar um horário na agenda" onClick={() => (onClose(), navigate('/agenda', { state: { planTask: t.id } }))}>
+            <button type="button" className="btn ghost" title="Reservar um horário na agenda" onClick={() => setPlanning(true)}>
               <CalendarPlus /> Agendar
             </button>
           </div>

@@ -1,11 +1,10 @@
 import { CalendarDots, CaretLeft, CaretRight, Columns, ListBullets, Plus, SquaresFour, Warning } from '@phosphor-icons/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useEvents, useSpaces, useTasks } from '../api/queries';
 import type { CalEvent, Task } from '../api/types';
 import { useNow } from '../lib/actions';
 import { addDays, allDayOn, hhmm, layoutDay, occurrences, parseDay, timedOn, todayKey, weekOf, type Occurrence } from '../lib/calendar';
-import { inSpace, newEvent, occurrenceOf, runOps, scopeOps, useSpaceFilter, type Scope } from '../lib/planner';
+import { editOccurrence, inSpace, newEvent, occurrenceOf, runOps, scopeOps, useSpaceFilter, type Scope } from '../lib/planner';
 import { dayKey } from '../lib/stats';
 import { Header } from '../ui/common';
 import { DueChip, SpaceDot, SpaceTabs } from '../ui/planner';
@@ -44,8 +43,6 @@ export function Agenda() {
   const { data: tasks = [] } = useTasks();
   const { data: spaces } = useSpaces();
   const filter = useSpaceFilter();
-  const location = useLocation();
-  const navigate = useNavigate();
 
   const setView = (v: View) => {
     setViewState(v);
@@ -55,17 +52,6 @@ export function Agenda() {
       /* preferência opcional */
     }
   };
-
-  // "Agendar" vindo de uma tarefa
-  useEffect(() => {
-    const id = (location.state as { planTask?: string } | null)?.planTask;
-    const t = id && tasks.find((x) => x.id === id);
-    if (!t) return;
-    const start = new Date();
-    start.setMinutes(start.getMinutes() < 30 ? 30 : 60, 0, 0);
-    setEditing({ initial: newEvent(start.getTime(), 60, { title: t.title, taskId: t.id, spaceId: t.spaceId }) });
-    navigate('.', { replace: true, state: null });
-  }, [location.state, tasks]);
 
   const visible = useMemo(() => events.filter((e) => inSpace(filter, spaces, e.spaceId)), [events, filter, spaces]);
   const due = useMemo(() => tasks.filter((t) => t.dueDate && t.status !== 'feito' && inSpace(filter, spaces, t.spaceId)), [tasks, filter, spaces]);
@@ -88,10 +74,7 @@ export function Agenda() {
       ? fmt(anchor, { month: 'long', year: 'numeric' })
       : `${fmt(range[0]!, { day: 'numeric', month: 'short' })} – ${fmt(range[1]!, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
-  const open = (o: Occurrence) => {
-    const s = o.event;
-    setEditing({ occ: o, initial: { ...s, startAt: o.start, endAt: o.end, startDate: o.allDay ? o.startDate : s.startDate, endDate: o.allDay ? o.endDate : s.endDate } });
-  };
+  const open = (o: Occurrence) => setEditing({ occ: o, initial: editOccurrence(o) });
   const defaultSpace = spaces?.some((s) => s.id === filter) ? filter : null;
 
   return (

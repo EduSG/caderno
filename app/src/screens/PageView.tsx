@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowBendUpLeft, ClockCounterClockwise, Sparkle, FilePlus, FileText, Layout, Play, Stop, Trash } from '@phosphor-icons/react';
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { ArrowBendUpLeft, ClockCounterClockwise, DotsThree, Sparkle, FilePlus, FileText, Layout, Play, Plus, Stop, Trash } from '@phosphor-icons/react';
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { queryClient, refresh, usePages, useSessions } from '../api/queries';
@@ -8,6 +8,7 @@ import type { Block, Page, PageDraft, PageMeta, Width } from '../api/types';
 import { Canvas } from '../editor/Canvas';
 import { createPage, startTimer, stopTimer } from '../lib/actions';
 import { pageLabel, untitled } from '../lib/format';
+import { readingKey, readingPosition, rememberReading } from '../lib/reading';
 import { savers } from '../lib/savers';
 import { Saver, type SaveState } from '../lib/saver';
 import { instantiate, isBlank } from '../lib/templates';
@@ -52,7 +53,7 @@ export function PageView() {
   }, [query.data]);
 
   if (query.error) return <Empty>{(query.error as Error).message}</Empty>;
-  if (!base || base.id !== id) return null;
+  if (!base || base.id !== id) return <Empty>Carregando página…</Empty>;
   return <PageEditor key={`${base.id}:${base.version}`} page={base} backlinks={query.data?.backlinks ?? base.backlinks} live={live} reload={() => query.refetch()} />;
 }
 
@@ -60,7 +61,63 @@ const SAVE_LABEL: Record<SaveState, string> = { saved: 'Salvo', dirty: 'Editando
 
 function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: Page['backlinks']; live: MutableRefObject<Live>; reload: () => void }) {
   const navigate = useNavigate();
-  const isNew = useLocation().state?.isNew === true;
+  const location = useLocation();
+  const isNew = location.state?.isNew === true;
+  const resume = location.state?.resume === true;
+  const scroll = useRef<HTMLDivElement>(null);
+  const toolbar = useRef<HTMLElement>(null);
+  const options = useRef<HTMLDetailsElement>(null);
+  const [insertTarget, setInsertTarget] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const element = scroll.current!;
+    const key = readingKey();
+    const top = readingPosition(page.id);
+    rememberReading(key, page.id, top, true);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let pending: number | undefined;
+    function flush() {
+      if (pending !== undefined) rememberReading(key, page.id, pending);
+      pending = undefined;
+    }
+    function track() {
+      pending = element.scrollTop;
+      clearTimeout(timeout);
+      timeout = setTimeout(flush, 180);
+    }
+    const frame = requestAnimationFrame(() => {
+      if (resume) element.scrollTop = top;
+      element.addEventListener('scroll', track, { passive: true });
+    });
+    window.addEventListener('pagehide', flush);
+    return () => {
+      cancelAnimationFrame(frame);
+      element.removeEventListener('scroll', track);
+      window.removeEventListener('pagehide', flush);
+      clearTimeout(timeout);
+      flush();
+    };
+  }, [page.id, location.key, resume]);
+
+  useEffect(() => {
+    function dismiss(event: PointerEvent | KeyboardEvent) {
+      const menus = toolbar.current?.querySelectorAll<HTMLDetailsElement>('.page-menu[open]') ?? [];
+      for (const menu of menus) {
+        if (event instanceof KeyboardEvent) {
+          if (event.key !== 'Escape' || !menu.contains(document.activeElement)) continue;
+          menu.querySelector('summary')?.focus();
+        } else if (event.target instanceof Node && menu.contains(event.target)) {
+          continue;
+        }
+        menu.open = false;
+      }
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, []);
   const [draft, setDraft] = useState<PageDraft>(() => {
     const { title, icon, parentId, topicId, sourceId, status, tags, width, blocks } = page;
     // página vazia já começa com um bloco de texto onde escrever
@@ -188,7 +245,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
 
   return (
     <>
-      <header className="topbar page-bar">
+      <header className="topbar page-bar" ref={toolbar}>
         {trail.length > 0 && (
           <nav className="crumbs" aria-label="Caminho">
             {trail.map((a) => (
@@ -198,33 +255,33 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
             ))}
           </nav>
         )}
-        <span className={`save save-${saveState}`}>{SAVE_LABEL[saveState]}</span>
+        <span className={`save save-${saveState}`} role="status">{SAVE_LABEL[saveState]}</span>
         <span className="spacer" />
-        <button className="btn ghost icon" title="Nova subpágina" onClick={subpage}>
-          <FilePlus />
-        </button>
-        <button className="btn ghost icon" title="Salvar como modelo" onClick={() => setDialog('template')}>
-          <Layout />
-        </button>
+        <details className="page-menu">
+          <summary className="btn"><Plus /> Inserir bloco</summary>
+          <div className="page-menu-panel menu" ref={setInsertTarget} />
+        </details>
         <button className="btn ghost claude-btn" title="Gerar com IA" onClick={() => setDialog('generate')}>
           <Sparkle weight="fill" /> Gerar
         </button>
-        <button className="btn ghost icon" title="Histórico de versões" onClick={() => void saver.flush().then(() => setDialog('history'))}>
-          <ClockCounterClockwise />
-        </button>
-        <div className="segmented" role="group" aria-label="Largura da página">
-          {(['narrow', 'wide', 'full'] as Width[]).map((w) => (
-            <button key={w} className={draft.width === w ? 'on' : ''} onClick={() => set('width', w)}>
-              {{ narrow: 'Estreita', wide: 'Larga', full: 'Inteira' }[w]}
-            </button>
-          ))}
-        </div>
         <button className={`btn ${studying ? 'primary' : ''}`} onClick={() => (studying ? stopTimer(running!.id) : startTimer({ pageId: page.id, topicId: draft.topicId, sourceId: draft.sourceId }))}>
           {studying ? <Stop weight="fill" /> : <Play weight="fill" />} {studying ? 'Parar' : 'Estudar'}
         </button>
-        <button className="btn ghost icon" title="Excluir página" onClick={() => setDeleting({ id: page.id, title: draft.title })}>
-          <Trash />
-        </button>
+        <details className="page-menu" ref={options}>
+          <summary className="btn ghost icon" aria-label="Mais ações da página"><DotsThree weight="bold" /></summary>
+          <div className="page-menu-panel menu">
+            <label className="field">
+              <span>Largura da página</span>
+              <select value={draft.width} onChange={(e) => { set('width', e.target.value as Width); options.current!.open = false; }}>
+                <option value="narrow">Estreita</option><option value="wide">Larga</option><option value="full">Inteira</option>
+              </select>
+            </label>
+            <button onClick={() => { options.current!.open = false; subpage(); }}><FilePlus /> Nova subpágina</button>
+            <button onClick={() => { options.current!.open = false; setDialog('template'); }}><Layout /> Salvar como modelo</button>
+            <button onClick={() => { options.current!.open = false; void saver.flush().then(() => setDialog('history')); }}><ClockCounterClockwise /> Histórico de versões</button>
+            <button className="danger" onClick={() => { options.current!.open = false; setDeleting({ id: page.id, title: draft.title }); }}><Trash /> Excluir página</button>
+          </div>
+        </details>
       </header>
 
       {saveState === 'conflict' && (
@@ -239,26 +296,29 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
         </div>
       )}
 
-      <div className="scroll">
+      <div className="scroll" ref={scroll}>
         <div className={`page-head canvas-wrap width-${draft.width}`}>
           <div className="title-row">
             <IconButton value={draft.icon} onChange={(v) => set('icon', v)} />
             <input className="page-title" value={draft.title} placeholder="Sem título" autoFocus={isNew} onChange={(e) => set('title', e.target.value)} />
           </div>
-          <div className="props">
-            <TopicSelect value={draft.topicId} onChange={(v) => set('topicId', v)} />
-            <StatusSelect value={draft.status} onChange={(v) => set('status', v)} />
-            <SourceSelect value={draft.sourceId} onChange={(v) => set('sourceId', v)} />
-            <select title="Dentro de qual página" value={draft.parentId ?? ''} onChange={(e) => set('parentId', e.target.value || null)}>
-              <option value="">Na raiz</option>
-              {possibleParents(pages, page.id).map((p) => (
-                <option key={p.id} value={p.id}>
-                  Dentro de {[...ancestors(pages, p.parentId), p].map(pageLabel).join(' / ')}
-                </option>
-              ))}
-            </select>
-            <TagInput tags={draft.tags} onChange={(v) => set('tags', v)} />
-          </div>
+          <details className="page-properties">
+            <summary>Propriedades</summary>
+            <div className="props">
+              <TopicSelect value={draft.topicId} onChange={(v) => set('topicId', v)} />
+              <StatusSelect value={draft.status} onChange={(v) => set('status', v)} />
+              <SourceSelect value={draft.sourceId} onChange={(v) => set('sourceId', v)} />
+              <select title="Dentro de qual página" value={draft.parentId ?? ''} onChange={(e) => set('parentId', e.target.value || null)}>
+                <option value="">Na raiz</option>
+                {possibleParents(pages, page.id).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Dentro de {[...ancestors(pages, p.parentId), p].map(pageLabel).join(' / ')}
+                  </option>
+                ))}
+              </select>
+              <TagInput tags={draft.tags} onChange={(v) => set('tags', v)} />
+            </div>
+          </details>
         </div>
 
         {isBlank(draft.blocks) && (
@@ -267,7 +327,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
           </div>
         )}
 
-        <Canvas blocks={draft.blocks} width={draft.width} actions={actions} update={updateBlocks} />
+        <Canvas blocks={draft.blocks} width={draft.width} actions={actions} update={updateBlocks} insertTarget={insertTarget} />
 
         {children.length > 0 && (
           <section className={`backlinks canvas-wrap width-${draft.width}`}>

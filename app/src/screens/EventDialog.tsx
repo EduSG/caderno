@@ -89,7 +89,7 @@ export function EventDialog({ initial, occ, onClose }: { initial: CalEvent; occ?
   return (
     <FormDialog
       className="event-dialog"
-      title={series ? 'Compromisso' : 'Novo compromisso'}
+      title={series ? 'Compromisso' : e.taskId ? 'Reservar horário' : 'Novo compromisso'}
       submit="Salvar"
       onClose={onClose}
       onSubmit={() => runOps(series && occ ? scopeOps(series, occ, { ...e, id: series.id }, series.repeat ? scope : 'all') : [{ method: 'POST', event: e }])}
@@ -164,7 +164,7 @@ export function EventDialog({ initial, occ, onClose }: { initial: CalEvent; occ?
           </div>
         </div>
       )}
-      {task && <p className="muted small">Bloco reservado para a tarefa “{task.title}”.</p>}
+      {task && <p className="muted small">Horário reservado para “{task.title}”. O prazo da tarefa continua o mesmo.</p>}
       <Field label="Notas">
         <textarea rows={2} value={e.notes} onChange={(ev) => set({ notes: ev.target.value })} />
       </Field>

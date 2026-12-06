@@ -6,9 +6,11 @@ import { refresh, useDueCards, usePages, useSessions, useSources, useTopics } fr
 import type { Session, Source } from '../api/types';
 import { mutate, startTimer, useNewPage, useNow } from '../lib/actions';
 import { ago, hours, untitled } from '../lib/format';
+import { useReadingHistory } from '../lib/reading';
 import { dayKey, duration, streak, timeByDay, weekStart } from '../lib/stats';
 import { Header, PageMark, Progress, SectionTitle, SourceSelect, TopicDot, TopicSelect } from '../ui/common';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
+import { SpaceTabs } from '../ui/planner';
 import { TodayPlan } from './TodayPlan';
 
 const STALE = 14 * 86_400_000;
@@ -28,6 +30,11 @@ export function Today() {
   const { data: due = [] } = useDueCards();
   const [logging, setLogging] = useState(false);
   const newPage = useNewPage();
+  const history = useReadingHistory();
+  const recent = history.flatMap(({ id }) => {
+    const page = pages.find((p) => p.id === id);
+    return page ? [page] : [];
+  }).slice(0, 3);
 
   const days = useMemo(() => timeByDay(sessions, now), [sessions, now]);
   const monday = weekStart(now);
@@ -48,6 +55,7 @@ export function Today() {
           </>
         }
       >
+        <SpaceTabs />
         <button className="btn" onClick={() => setLogging(true)}>
           Registrar estudo
         </button>
@@ -57,27 +65,34 @@ export function Today() {
       </Header>
       <div className="scroll">
         <div className="today">
+          <section className="panel">
+            <SectionTitle icon={<ArrowBendDownRight />}>Continuar estudo</SectionTitle>
+            {recent.map((p) => (
+              <Link key={p.id} to={`/p/${p.id}`} state={{ resume: true }} className="row line">
+                <PageMark page={p} />
+                <span className="grow">{untitled(p.title)}</span>
+                <ArrowRight />
+              </Link>
+            ))}
+            {recent.length === 0 && <Link className="btn" to="/paginas">Abrir uma página</Link>}
+          </section>
+
+          <section className="panel">
+            <SectionTitle icon={<Repeat />}>Revisão espaçada</SectionTitle>
+            {due.length > 0 ? (
+              <Link className="btn primary" to="/revisar">Revisar {due.length} {due.length === 1 ? 'cartão' : 'cartões'} <ArrowRight /></Link>
+            ) : <p className="muted">Nenhum cartão para revisar agora.</p>}
+          </section>
+
+          <TodayPlan now={now} />
+
           <div className="metrics">
             <Metric icon={<Timer />} label="Hoje" value={hours(days.get(dayKey(now)) ?? 0)} />
             <Metric icon={<ChartLineUp />} label="Nesta semana" value={hours(weekTotal)}>
               <WeekBars days={days} monday={monday} now={now} />
             </Metric>
             <Metric icon={<Fire weight={streak(days, now) ? 'fill' : 'regular'} />} label="Dias seguidos" value={String(streak(days, now))} hot={streak(days, now) > 0} />
-            <Link to="/revisar" className={`metric link ${due.length ? 'attention' : ''}`}>
-              <span>
-                <Repeat /> Para revisar
-              </span>
-              <strong>{due.length}</strong>
-              {due.length > 0 && <ArrowRight />}
-            </Link>
           </div>
-
-          <TodayPlan now={now} />
-
-          <section className="panel wide">
-            <SectionTitle icon={<CalendarCheck />}>Último ano</SectionTitle>
-            <Heatmap days={days} now={now} />
-          </section>
 
           <section className="panel">
             <SectionTitle icon={<Target />}>Metas da semana</SectionTitle>
@@ -126,18 +141,6 @@ export function Today() {
           </section>
 
           <section className="panel">
-            <SectionTitle icon={<ArrowBendDownRight />}>Continuar de onde parou</SectionTitle>
-            {pages.slice(0, 6).map((p) => (
-              <Link key={p.id} to={`/p/${p.id}`} className="row line">
-                <PageMark page={p} />
-                <span className="grow">{untitled(p.title)}</span>
-                <span className="muted small">{ago(p.updatedAt)}</span>
-              </Link>
-            ))}
-            {pages.length === 0 && <p className="muted">Suas páginas recentes aparecem aqui.</p>}
-          </section>
-
-          <section className="panel">
             <SectionTitle icon={<HourglassLow />}>Parado há mais de 14 dias</SectionTitle>
             {stale.map((p) => (
               <Link key={p.id} to={`/p/${p.id}`} className="row line">
@@ -149,12 +152,16 @@ export function Today() {
             {stale.length === 0 && <p className="muted">Nada parado.</p>}
           </section>
 
-          <section className="panel wide">
+          <section className="panel">
             <SectionTitle icon={<ClockCounterClockwise />}>Sessões recentes</SectionTitle>
             {sessions.filter((s) => s.endedAt).slice(0, 8).map((s) => (
               <SessionRow key={s.id} session={s} />
             ))}
             {!sessions.some((s) => s.endedAt) && <p className="muted">Use o cronômetro na barra lateral ou registre um estudo feito fora do app.</p>}
+          </section>
+          <section className="panel wide">
+            <SectionTitle icon={<CalendarCheck />}>Último ano</SectionTitle>
+            <Heatmap days={days} now={now} />
           </section>
         </div>
       </div>

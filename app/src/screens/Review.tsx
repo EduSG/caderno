@@ -8,6 +8,7 @@ import type { Card } from '../api/types';
 import { interval, untitled } from '../lib/format';
 import { Empty, Header, TopicDot, TopicSelect } from '../ui/common';
 import { toast } from '../ui/toast';
+import { StudyTabs } from '../ui/StudyTabs';
 
 const GRADES = ['Errei', 'Difícil', 'Bom', 'Fácil'];
 
@@ -57,6 +58,7 @@ export function Review() {
   return (
     <>
       <Header title="Revisar" icon={<Repeat weight="duotone" />}>
+        <StudyTabs />
         <span className="muted mono">
           {done} feitos · {cards.length} na fila
         </span>
