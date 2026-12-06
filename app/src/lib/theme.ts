@@ -2,8 +2,21 @@
 // aparelho, então fica no localStorage; os atributos vão no <html> e o CSS faz o resto.
 import { useSyncExternalStore } from 'react';
 
-export type ThemeMode = 'dark' | 'light' | 'cream' | 'system';
-export type Resolved = 'dark' | 'light' | 'cream';
+export type Resolved = 'dark' | 'light' | 'cream' | 'meianoite' | 'floresta' | 'ameixa' | 'preto' | 'nevoa';
+export type ThemeMode = Resolved | 'system';
+
+/** Temas da tela de Aparência. scheme diz se é escuro ou claro (navegador, Excalidraw, Mermaid);
+ *  preview são as cores do cartão: fundo, blocos. As cores de verdade ficam no base.css. */
+export const THEMES: { id: Resolved; label: string; scheme: 'dark' | 'light'; preview: [string, string] }[] = [
+  { id: 'dark', label: 'Escuro', scheme: 'dark', preview: ['#0f1011', '#1f2124'] },
+  { id: 'light', label: 'Claro', scheme: 'light', preview: ['#f8f7f4', '#e6e3dc'] },
+  { id: 'cream', label: 'Creme', scheme: 'light', preview: ['#f5eedf', '#e3d7be'] },
+  { id: 'meianoite', label: 'Meia-noite', scheme: 'dark', preview: ['#0e1420', '#1d2638'] },
+  { id: 'floresta', label: 'Floresta', scheme: 'dark', preview: ['#0f1512', '#1e2a23'] },
+  { id: 'ameixa', label: 'Ameixa', scheme: 'dark', preview: ['#15111a', '#271f30'] },
+  { id: 'preto', label: 'Preto', scheme: 'dark', preview: ['#000000', '#16171a'] },
+  { id: 'nevoa', label: 'Névoa', scheme: 'light', preview: ['#f1f4f8', '#dce3ec'] },
+];
 export type Accent = 'ambar' | 'azul' | 'verde' | 'rosa' | 'violeta' | 'ciano';
 
 export interface Appearance {
@@ -37,13 +50,15 @@ let current = load();
 const listeners = new Set<() => void>();
 const dark = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-export const resolvedTheme = (a = current): Resolved => (a.theme === 'system' ? (dark?.matches === false ? 'light' : 'dark') : a.theme);
-/** esquema de cores do navegador e do Excalidraw: o creme é um tema claro */
-export const schemeOf = (t: Resolved): 'dark' | 'light' => (t === 'dark' ? 'dark' : 'light');
+export const resolvedTheme = (a = current): Resolved =>
+  a.theme === 'system' ? (dark?.matches === false ? 'light' : 'dark') : THEMES.some((t) => t.id === a.theme) ? (a.theme as Resolved) : 'dark';
+/** esquema de cores do navegador e do Excalidraw: o creme e a névoa são temas claros */
+export const schemeOf = (t: Resolved): 'dark' | 'light' => THEMES.find((x) => x.id === t)?.scheme ?? 'dark';
 
 function apply() {
   const root = document.documentElement;
   root.dataset.theme = resolvedTheme();
+  root.dataset.scheme = schemeOf(resolvedTheme());
   root.dataset.accent = current.accent;
   root.dataset.contrast = current.highContrast ? 'high' : 'normal';
   root.dataset.motion = current.reduceMotion ? 'reduced' : 'full';

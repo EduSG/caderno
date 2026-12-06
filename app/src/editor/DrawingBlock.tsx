@@ -27,7 +27,7 @@ interface Scene {
 
 function Preview({ lib, scene }: { lib: Lib; scene: Scene }) {
   const ref = useRef<HTMLDivElement>(null);
-  const dark = useAppearance().resolved === 'dark';
+  const dark = schemeOf(useAppearance().resolved) === 'dark';
   useEffect(() => {
     let live = true;
     void lib

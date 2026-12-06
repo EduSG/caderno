@@ -18,7 +18,7 @@ const cssVar = (name: string, fallback: string) => getComputedStyle(document.doc
 /** desenha o texto em SVG; devolve o erro em vez de lançar */
 async function render(id: string, source: string): Promise<{ svg: string } | { error: string }> {
   const m = await mermaid();
-  const light = document.documentElement.dataset.theme === 'light';
+  const light = document.documentElement.dataset.scheme === 'light';
   m.initialize({
     startOnLoad: false,
     securityLevel: 'strict',

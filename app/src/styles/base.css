@@ -49,7 +49,7 @@
   --c-comment: #6a6e73; --c-keyword: #d9a05b; --c-string: #98b682; --c-number: #cf8e80; --c-title: #8fb0d3; --c-type: #7fbab5; --c-operator: #c9a27e; --c-punct: #8b8f94;
   color-scheme: dark;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'], :root[data-theme='nevoa'] {
   --bg: #f8f7f4;
   --side: #f0eee9;
   --surface: #ffffff;
@@ -74,11 +74,12 @@
   --danger-bg: #fbe9e5;
   --heat-0: #ebe8e1;
   --code-bg: #f3f1ec;
-  --c-comment: #8a877f; --c-keyword: #a3530a; --c-string: #3f7a2c; --c-number: #b0412f; --c-title: #2c5c9a; --c-type: #1d7472; --c-operator: #8a5a2b; --c-punct: #7a766d;
+  --c-comment: #6a675f; --c-keyword: #8e4400; --c-string: #2f641e; --c-number: #9f3321; --c-title: #2a5997; --c-type: #146362; --c-operator: #7c4f22; --c-punct: #69655d;
   color-scheme: light;
 }
 /* creme: papel quente, tinta marrom. Código sobre papel um tom mais escuro, com cores de
-   tinta (tijolo, oliva, ameixa, azul e verde-petróleo) que passam de 4,5:1 nesse fundo. */
+   tinta (tijolo, oliva, ameixa, azul e verde-petróleo). Nos temas claros o código fica com
+   pelo menos 6:1 no fundo do bloco (comentário e pontuação, 5:1). */
 :root[data-theme='cream'] {
   --bg: #f5eedf;
   --side: #ede3cf;
@@ -104,8 +105,41 @@
   --danger-bg: #f6e1d6;
   --heat-0: #e8dcc3;
   --code-bg: #f0e6cf;
-  --c-comment: #7a6646; --c-keyword: #b5340a; --c-string: #336d08; --c-number: #b0247e; --c-title: #1a5cb0; --c-type: #006c60; --c-operator: #a14f00; --c-punct: #7d6c50;
+  --c-comment: #705d3e; --c-keyword: #9b2600; --c-string: #2a5d03; --c-number: #9b156b; --c-title: #1151a2; --c-type: #005d52; --c-operator: #824000; --c-punct: #6e5e43;
   color-scheme: light;
+}
+/* temas escuros extras: herdam o escuro e trocam o papel; o código segue as cores do escuro */
+:root[data-theme='meianoite'] {
+  --bg: #0e1420; --side: #0a0f18; --surface: #131a28; --raised: #1a2233; --hover: #172030;
+  --line: #222c3e; --line-strong: #334058; --text: #dde3ee; --muted: #8b96aa; --faint: #5a6579;
+  --code-bg: #0a0f18; --heat-0: #1a2233; --backdrop: rgb(4 7 14 / 0.62); --danger-bg: #2b1b22;
+  --c-comment: #67728a; --c-keyword: #c792ea; --c-string: #a5d38a; --c-number: #f2a07b; --c-title: #82b1ff; --c-type: #7fdbca; --c-operator: #89ddff; --c-punct: #8a94a8;
+}
+:root[data-theme='floresta'] {
+  --bg: #0f1512; --side: #0b100d; --surface: #141c17; --raised: #1b241e; --hover: #18201b;
+  --line: #222d26; --line-strong: #334339; --text: #dfe5dc; --muted: #8f9b91; --faint: #5d6a60;
+  --code-bg: #0b100d; --heat-0: #1b241e; --backdrop: rgb(5 9 6 / 0.6); --danger-bg: #2a1d19;
+  --c-comment: #6b786d; --c-keyword: #e0b062; --c-string: #a9c98a; --c-number: #e09a7a; --c-title: #8fc1b0; --c-type: #9fcf9f; --c-operator: #c8b07e; --c-punct: #8a968c;
+}
+:root[data-theme='ameixa'] {
+  --bg: #15111a; --side: #100d14; --surface: #1b1621; --raised: #231d2b; --hover: #1f1926;
+  --line: #2b2433; --line-strong: #3f3549; --text: #e6dfeb; --muted: #9b90a6; --faint: #675d72;
+  --code-bg: #100d14; --heat-0: #231d2b; --backdrop: rgb(9 6 12 / 0.62); --danger-bg: #2d1a20;
+  --c-comment: #75697f; --c-keyword: #e6a0c8; --c-string: #b5d08e; --c-number: #f0a585; --c-title: #a9a4f0; --c-type: #8fd0c8; --c-operator: #d4a6e8; --c-punct: #948a9e;
+}
+/* preto puro: bom em telas OLED e à noite */
+:root[data-theme='preto'] {
+  --bg: #000000; --side: #000000; --surface: #0b0b0c; --raised: #151618; --hover: #101112;
+  --line: #1d1e21; --line-strong: #2e3034; --text: #e4e2dd; --muted: #8e9093; --faint: #5a5d61;
+  --code-bg: #08080a; --heat-0: #151618; --backdrop: rgb(0 0 0 / 0.7); --shadow: 0 18px 48px rgb(0 0 0 / 0.8);
+}
+/* névoa: claro e frio, cinza-azulado */
+:root[data-theme='nevoa'] {
+  --bg: #f1f4f8; --side: #e7ecf2; --surface: #ffffff; --raised: #e5eaf1; --hover: #eaeff5;
+  --line: #dbe2ea; --line-strong: #c3ccd8; --text: #18202b; --muted: #5a6575; --faint: #8e99a8;
+  --code-bg: #eaeff5; --heat-0: #e1e7ef; --backdrop: rgb(20 30 45 / 0.3);
+  --shadow: 0 18px 48px rgb(20 35 60 / 0.14); --shadow-sm: 0 6px 18px rgb(20 35 60 / 0.09);
+  --c-comment: #5a6575; --c-keyword: #7e34a4; --c-string: #20632a; --c-number: #9d3220; --c-title: #1856a6; --c-type: #0b605e; --c-operator: #624898; --c-punct: #5b6675;
 }
 /* alto contraste: texto e bordas mais fortes, sem trocar a identidade */
 :root[data-theme='dark'][data-contrast='high'] {
@@ -116,9 +150,13 @@
   --bg: #fbf6ea; --side: #efe5cf; --surface: #fffcf5; --raised: #e9dec6; --hover: #f2ead9;
   --line: #b7a37c; --line-strong: #7f6c4a; --text: #120d05; --muted: #3c3122; --faint: #5f5240;
 }
-:root[data-theme='light'][data-contrast='high'] {
+:root[data-theme='light'][data-contrast='high'], :root[data-theme='nevoa'][data-contrast='high'] {
   --bg: #ffffff; --side: #f4f3ef; --surface: #ffffff; --raised: #ecebe6; --hover: #f2f1ed;
   --line: #b9b5ac; --line-strong: #807b70; --text: #000; --muted: #35332e; --faint: #5c5951;
+}
+:root[data-scheme='dark'][data-contrast='high']:not([data-theme='dark']) {
+  --line: color-mix(in srgb, var(--text) 26%, var(--bg)); --line-strong: color-mix(in srgb, var(--text) 45%, var(--bg));
+  --text: #ffffff; --muted: #d0d2d6; --faint: #a3a6ab;
 }
 :root { --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --accent-line: color-mix(in srgb, var(--accent) 45%, transparent); }
 

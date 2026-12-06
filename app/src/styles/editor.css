@@ -103,11 +103,15 @@
 .hljs-punctuation { color: var(--c-punct); }
 .hljs-meta, .hljs-variable, .hljs-template-variable { color: var(--c-type); }
 .hljs-title.function_ { color: var(--c-title); }
-/* no creme, o código ganha borda de papel e as palavras-chave um pouco de peso, como tinta mais carregada */
-:root[data-theme='cream'] .prose pre { border-color: var(--line-strong); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45); }
+/* nos temas claros a fonte mono fina some no papel: o código ganha borda, um pouco mais de peso
+   e as palavras que guiam a leitura (palavra-chave, chamada, tipo) ficam em negrito, como tinta carregada */
+:root[data-scheme='light'] .prose pre { border-color: var(--line-strong); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45); }
+:root[data-scheme='light'] .prose pre code, :root[data-scheme='light'] .anim-code { color: var(--text); font-weight: 500; }
+:root[data-scheme='light'] .hljs-keyword, :root[data-scheme='light'] .hljs-title, :root[data-scheme='light'] .hljs-built_in,
+:root[data-scheme='light'] .hljs-type, :root[data-scheme='light'] .hljs-selector-tag, :root[data-scheme='light'] .hljs-literal { font-weight: 650; }
+:root[data-scheme='light'] .hljs-comment { font-weight: 400; }
 :root[data-theme='cream'] .prose code { background: var(--code-bg); color: #5a3b1c; }
 :root[data-theme='cream'] .prose pre code { color: var(--text); }
-:root[data-theme='cream'] .hljs-keyword, :root[data-theme='cream'] .hljs-title, :root[data-theme='cream'] .hljs-built_in { font-weight: 600; }
 
 .bubble { display: flex; align-items: center; padding: 3px; gap: 1px; z-index: 40; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .bubble button { height: 24px; min-width: 26px; padding: 0 8px; border-radius: 3px; font-size: 12px; font-weight: 500; }

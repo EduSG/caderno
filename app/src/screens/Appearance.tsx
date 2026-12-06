@@ -1,35 +1,44 @@
-import { Coffee, Monitor, Moon, Palette, Pencil, Plus, SquaresFour, Sun } from '@phosphor-icons/react';
+import { Circle, Cloud, Coffee, Flower, Monitor, Moon, MoonStars, Palette, Pencil, Plus, SquaresFour, Sun, Tree } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { api } from '../api/client';
 import { refresh, useSpaces } from '../api/queries';
 import type { Space } from '../api/types';
 import { mutate } from '../lib/actions';
 import { TOPIC_COLORS } from '../lib/format';
-import { ACCENTS, setAppearance, useAppearance, type ThemeMode } from '../lib/theme';
+import { ACCENTS, setAppearance, THEMES, useAppearance, type ThemeMode } from '../lib/theme';
 import { SectionTitle } from '../ui/common';
 import { ConfirmButton, Field, FormDialog } from '../ui/Dialog';
 
 export function AppearanceSettings() {
   const a = useAppearance();
-  const modes: [ThemeMode, string, React.ReactNode][] = [
-    ['dark', 'Escuro', <Moon key="m" />],
-    ['light', 'Claro', <Sun key="s" />],
-    ['cream', 'Creme', <Coffee key="k" />],
-    ['system', 'Sistema', <Monitor key="c" />],
+  const icons: Record<ThemeMode, React.ReactNode> = {
+    dark: <Moon />,
+    light: <Sun />,
+    cream: <Coffee />,
+    meianoite: <MoonStars />,
+    floresta: <Tree />,
+    ameixa: <Flower />,
+    preto: <Circle weight="fill" />,
+    nevoa: <Cloud />,
+    system: <Monitor />,
+  };
+  const modes: [ThemeMode, string, React.CSSProperties][] = [
+    ...THEMES.map((t): [ThemeMode, string, React.CSSProperties] => [t.id, t.label, { ['--pv-bg' as string]: t.preview[0], ['--pv-block' as string]: t.preview[1] }]),
+    ['system', 'Sistema', {}],
   ];
   return (
     <section>
       <SectionTitle icon={<Palette />}>Aparência</SectionTitle>
       <div className="theme-cards">
-        {modes.map(([id, label, icon]) => (
-          <button key={id} className={`theme-card theme-${id} ${a.theme === id ? 'on' : ''}`} onClick={() => setAppearance({ theme: id })} aria-pressed={a.theme === id}>
+        {modes.map(([id, label, colors]) => (
+          <button key={id} className={`theme-card theme-${id} ${a.theme === id ? 'on' : ''}`} style={colors} onClick={() => setAppearance({ theme: id })} aria-pressed={a.theme === id}>
             <span className="theme-preview">
               <i />
               <i />
               <i />
             </span>
             <span>
-              {icon} {label}
+              {icons[id]} {label}
             </span>
           </button>
         ))}
