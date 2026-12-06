@@ -8,7 +8,7 @@ import type { Block } from '../api/types';
 export const needsMaterialize = (blocks: Block[]) =>
   blocks.some((b) => typeof b.data.markdown === 'string' || Array.isArray(b.data.skeleton));
 
-export async function materialize(blocks: Block[]): Promise<Map<string, Block['data']>> {
+export async function materialize(blocks: Block[], pages: { id: string; title: string }[] = []): Promise<Map<string, Block['data']>> {
   const out = new Map<string, Block['data']>();
   const texts = blocks.filter((b) => typeof b.data.markdown === 'string');
   const drawings = blocks.filter((b) => Array.isArray(b.data.skeleton));
@@ -16,7 +16,7 @@ export async function materialize(blocks: Block[]): Promise<Map<string, Block['d
     const { markdownToDoc } = await import('./obsidian');
     for (const b of texts) {
       const { markdown, ...rest } = b.data;
-      out.set(b.id, { ...rest, doc: markdownToDoc(markdown) });
+      out.set(b.id, { ...rest, doc: markdownToDoc(markdown, pages) });
     }
   }
   if (drawings.length) {

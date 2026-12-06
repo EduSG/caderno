@@ -18,6 +18,13 @@ export function Header({ title, icon, children }: { title: ReactNode; icon?: Rea
 export const TopicMark = ({ topic }: { topic: { color: string; icon: string } }) =>
   topic.icon ? <b className="emoji">{topic.icon}</b> : <i style={{ background: topic.color }} />;
 
+/** Selo maior da área, para cabeçalhos e listas de navegação: o ícone ou a inicial, sobre a cor dela. */
+export const AreaBadge = ({ topic }: { topic: { color: string; icon: string; name: string } }) => (
+  <span className="area-badge" style={{ ['--area' as string]: topic.color }} aria-hidden>
+    {topic.icon || (topic.name.trim()[0] ?? '?').toUpperCase()}
+  </span>
+);
+
 /** Marca de uma página nas listas: o ícone dela ou o da área. */
 export const PageMark = ({ page }: { page: { icon: string; topicId: string | null } }) =>
   page.icon ? <b className="emoji">{page.icon}</b> : <TopicDot id={page.topicId} name={false} />;

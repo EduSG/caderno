@@ -163,7 +163,7 @@ option { background: var(--raised); }
 .segmented button.on { background: var(--raised); color: var(--text); }
 
 /* ---------- estrutura ---------- */
-.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); height: 100%; }
+.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100%; }
 .shell > main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .scroll { flex: 1; overflow: auto; min-height: 0; }
 aside { display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line); padding: 0 8px 8px; }
@@ -178,7 +178,11 @@ aside nav a:hover, .recent a:hover { background: var(--surface); color: var(--te
 aside a.active { background: var(--raised); color: var(--text); }
 aside nav svg { font-size: 15px; flex: none; }
 aside nav em { margin-left: auto; font: 500 11px var(--mono); color: var(--accent); }
-.recent { flex: 1; overflow: auto; margin-top: 16px; min-height: 0; }
+.recent { flex: 1; overflow: auto; margin-top: 16px; min-height: 0;
+  /* no WebKitGTK (app do Linux) a barra de rolagem fica por cima do conteúdo: o espaço à
+     direita é dela, para não cobrir a lixeira das linhas; a margem negativa usa o
+     espaçamento da barra lateral, e as linhas quase não perdem largura */
+  margin-right: -6px; padding-right: 10px; }
 .recent h4 { margin: 0 8px 4px; font-size: 11px; font-weight: 500; color: var(--faint); }
 .recent a span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .recent .topic i, .recent .muted { flex: none; width: 6px; height: 6px; overflow: hidden; }
@@ -248,7 +252,7 @@ mark { background: transparent; color: var(--accent); }
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .shell > aside { position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 60; transform: translateX(-100%); transition: transform 0.16s ease-out; }
+  .shell > aside { position: fixed; inset: 0 auto 0 0; width: min(288px, 86vw); z-index: 60; transform: translateX(-100%); transition: transform 0.16s ease-out; }
   .nav-open > aside { transform: none; }
   .nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 55; background: var(--backdrop); }
   .nav-toggle { display: grid; place-items: center; position: fixed; left: 8px; top: 8px; width: 28px; height: 28px; z-index: 50; font-size: 17px; }
@@ -267,6 +271,21 @@ mark { background: transparent; color: var(--accent); }
 .tree-add { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: var(--muted); opacity: 0; }
 .tree-row:hover .tree-add, .tree-add:focus-visible { opacity: 1; }
 @media (hover: none) { .tree-add { opacity: 1; } }
+/* selo da área: emoji ou inicial sobre a cor da área */
+.area-badge { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  background: color-mix(in srgb, var(--area) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--area) 45%, transparent);
+  color: color-mix(in srgb, var(--area) 70%, var(--text)); font: 600 12px/1 var(--sans); }
+.topic .area-badge { margin-right: 2px; }
+/* grupos da árvore de páginas por área */
+.tree-area + .tree-area { margin-top: 4px; }
+.tree-area-head { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 6px; border-radius: var(--radius);
+  color: var(--text); font-weight: 500; text-align: left; }
+.tree-area-head:hover { background: var(--surface); }
+.tree-area-head > span:not(.area-badge) { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tree-area-head small { font: 500 11px var(--mono); color: var(--faint); }
+.tree-area-head svg { flex: none; font-size: 11px; color: var(--faint); }
+.tree-area > div > .tree-row { margin-left: 6px; }
+.tree-loose { margin: 8px 8px 2px; font-size: 11px; font-weight: 500; color: var(--faint); }
 
 /* ---------- barra da janela (desktop) ---------- */
 :root[data-desktop] { --titlebar-h: 36px; }

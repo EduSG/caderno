@@ -139,4 +139,20 @@ describe('markdown do Claude', () => {
     const json = JSON.stringify(doc);
     for (const s of ['heading', 'bulletList', 'taskList', 'table', 'codeBlock', 'blockquote', 'fmt.Println']) expect(json).toContain(s);
   });
+
+  it('liga [[Título]] às páginas do caderno pelo título ou pelo id', async () => {
+    const { markdownToDoc } = await import('./obsidian');
+    const pages = [
+      { id: 'a1', title: 'CRUD com net/http + database/sql' },
+      { id: 'b2', title: 'Design Patterns em Go' },
+    ];
+    const doc = markdownToDoc('Veja [[crud com net/http + database/sql]], [[Design Patterns em Go|os padrões]], [[b2]] e [[Não existe]].', pages);
+    schema.nodeFromJSON(doc).check();
+    const links = JSON.stringify(doc).match(/"type":"wikilink","attrs":\{[^}]*\}/g) ?? [];
+    expect(links).toHaveLength(3);
+    expect(links[0]).toContain('"id":"a1"');
+    expect(links[1]).toContain('"label":"os padrões"');
+    expect(links[2]).toContain('"id":"b2"');
+    expect(JSON.stringify(doc)).toContain('[[Não existe]]');
+  });
 });

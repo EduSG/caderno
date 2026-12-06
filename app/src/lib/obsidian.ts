@@ -508,8 +508,19 @@ function parentsFirst(pages: ImportPage[]) {
 }
 
 /** Markdown comum (escrito pelo Claude, por exemplo) para o documento do editor. */
-export function markdownToDoc(source: string) {
-  const ctx: Context = { from: '', find: resolver([]), pageIds: new Map(), hoisted: [], tags: new Set(), warn: () => {} };
+export function markdownToDoc(source: string, pages: { id: string; title: string }[] = []) {
+  // [[Título]] (ou [[id]]) vira link para a página do caderno com esse título
+  const byTitle = new Map<string, VaultFile>();
+  const pageIds = new Map<VaultFile, { id: string; title: string }>();
+  for (const p of pages) {
+    const file: VaultFile = { path: p.id, modified: 0, text: async () => '', bytes: async () => new Uint8Array() };
+    pageIds.set(file, { id: p.id, title: p.title });
+    byTitle.set(p.id, file);
+    // o primeiro com o mesmo título fica (a lista vem da mais recente)
+    if (p.title.trim() && !byTitle.has(key(p.title.trim()))) byTitle.set(key(p.title.trim()), file);
+  }
+  const find = (target: string) => byTitle.get(key(target.trim()));
+  const ctx: Context = { from: '', find, pageIds, hoisted: [], tags: new Set(), warn: () => {} };
   const nodes = convert(source, ctx).flatMap((s) => (s.kind === 'text' ? s.nodes : []));
   return { type: 'doc', content: nodes.length ? nodes : [{ type: 'paragraph' }] };
 }

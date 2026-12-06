@@ -1,13 +1,17 @@
 import { CaretDown, CaretRight, Plus, Trash, TreeStructure } from '@phosphor-icons/react';
+import { useTopics } from '../api/queries';
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { PageMeta } from '../api/types';
 import { useNewPage } from '../lib/actions';
 import { untitled } from '../lib/format';
 import { ancestors, buildTree, type TreeNode } from '../lib/tree';
+import { AreaBadge } from './common';
 import { DeletePageDialog } from './DeletePage';
 
 const KEY = 'caderno.tree';
+// áreas começam abertas: no conjunto guardado fica quem o usuário fechou
+const closedKey = (topicId: string) => `area-closed:${topicId}`;
 
 function load(): Set<string> {
   try {
@@ -32,14 +36,21 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
     }
   }
 
-  // abre o caminho até a página atual
-  const path = ancestors(pages, pages.find((p) => p.id === current)?.parentId ?? null)
-    .map((p) => p.id)
-    .join(',');
+  const topics = useTopics().data ?? [];
+
+  // abre o caminho até a página atual, e a área dela
+  const here = pages.find((p) => p.id === current);
+  const chain = ancestors(pages, here?.parentId ?? null);
+  const area = (chain[0] ?? here)?.topicId;
+  const path = chain.map((p) => p.id).join(',');
   useEffect(() => {
     const missing = path.split(',').filter((id) => id && !open.has(id));
-    if (missing.length) save(new Set([...open, ...missing]));
-  }, [path]);
+    const closed = area && open.has(closedKey(area));
+    if (!missing.length && !closed) return;
+    const next = new Set([...open, ...missing]);
+    if (area) next.delete(closedKey(area));
+    save(next);
+  }, [path, area]);
 
   const row = ({ page, children }: TreeNode, depth: number) => {
     const expanded = open.has(page.id);
@@ -86,12 +97,50 @@ export function PageTree({ pages }: { pages: PageMeta[] }) {
   };
 
   if (!pages.length) return null;
+  // as páginas da raiz se agrupam pela área; as subpáginas seguem a mãe
+  const roots = buildTree(pages);
+  const groups = topics
+    .filter((t) => !t.archived || roots.some((n) => n.page.topicId === t.id))
+    .map((t) => ({ topic: t, nodes: roots.filter((n) => n.page.topicId === t.id) }))
+    .filter((g) => g.nodes.length);
+  const known = new Set(groups.map((g) => g.topic.id));
+  const loose = roots.filter((n) => !n.page.topicId || !known.has(n.page.topicId));
+  const count = (n: TreeNode): number => 1 + n.children.reduce((a, c) => a + count(c), 0);
+
   return (
     <>
       <h4>
-        <TreeStructure /> Todas as páginas
+        <TreeStructure /> Páginas por área
       </h4>
-      {buildTree(pages).map((n) => row(n, 0))}
+      {groups.map(({ topic, nodes }) => {
+        const expanded = !open.has(closedKey(topic.id));
+        return (
+          <div key={topic.id} className="tree-area">
+            <button
+              className="tree-area-head"
+              aria-expanded={expanded}
+              title={expanded ? 'Recolher área' : 'Expandir área'}
+              onClick={() => {
+                const next = new Set(open);
+                if (!next.delete(closedKey(topic.id))) next.add(closedKey(topic.id));
+                save(next);
+              }}
+            >
+              <AreaBadge topic={topic} />
+              <span>{topic.name}</span>
+              <small>{nodes.reduce((a, n) => a + count(n), 0)}</small>
+              {expanded ? <CaretDown /> : <CaretRight />}
+            </button>
+            {expanded && nodes.map((n) => row(n, 0))}
+          </div>
+        );
+      })}
+      {loose.length > 0 && (
+        <div className="tree-area">
+          {groups.length > 0 && <h5 className="tree-loose">Sem área</h5>}
+          {loose.map((n) => row(n, 0))}
+        </div>
+      )}
       {deleting && <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} />}
     </>
   );

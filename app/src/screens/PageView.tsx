@@ -3,8 +3,8 @@ import { ArrowBendUpLeft, ClockCounterClockwise, Sparkle, FilePlus, FileText, La
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
-import { refresh, usePages, useSessions } from '../api/queries';
-import type { Block, Page, PageDraft, Width } from '../api/types';
+import { queryClient, refresh, usePages, useSessions } from '../api/queries';
+import type { Block, Page, PageDraft, PageMeta, Width } from '../api/types';
 import { Canvas } from '../editor/Canvas';
 import { createPage, startTimer, stopTimer } from '../lib/actions';
 import { pageLabel, untitled } from '../lib/format';
@@ -126,7 +126,12 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
   // conteúdo escrito pelo Claude chega em Markdown e esqueleto; aqui vira editável
   useEffect(() => {
     if (!needsMaterialize(draft.blocks)) return;
-    void materialize(draftRef.current.blocks).then((done) => {
+    // a lista de páginas resolve os [[Título]] do Markdown em links
+    void queryClient
+      .ensureQueryData({ queryKey: ['pages'], queryFn: () => api.get<PageMeta[]>('/pages') })
+      .catch(() => [] as PageMeta[])
+      .then((list) => materialize(draftRef.current.blocks, list))
+      .then((done) => {
       // id novo no texto: o editor só lê o conteúdo ao ser criado, então precisa remontar
       if (done.size)
         change((d) => ({

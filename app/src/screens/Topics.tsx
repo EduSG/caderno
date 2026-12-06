@@ -7,7 +7,7 @@ import type { Topic } from '../api/types';
 import { startTimer, useNow } from '../lib/actions';
 import { ago, hours, STATUS, STATUS_ORDER, TOPIC_COLORS } from '../lib/format';
 import { duration, weekStart } from '../lib/stats';
-import { Empty, Header, TopicMark } from '../ui/common';
+import { AreaBadge, Empty, Header } from '../ui/common';
 import { IconGrid } from '../ui/Icons';
 import { toast } from '../ui/toast';
 import { Dialog, Field, FormDialog } from '../ui/Dialog';
@@ -54,7 +54,7 @@ export function Topics() {
                   <tr key={t.id} className={t.archived ? 'archived' : ''}>
                     <td className="title-cell">
                       <Link to={`/paginas?area=${t.id}`} className="topic">
-                        <TopicMark topic={t} />
+                        <AreaBadge topic={t} />
                         {t.name}
                       </Link>
                     </td>
