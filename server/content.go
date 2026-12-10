@@ -25,6 +25,12 @@ func extract(blocks json.RawMessage) (text string, links []string) {
 			if s, ok := n["text"].(string); ok {
 				sb.WriteString(s)
 			}
+		case "inlineMath", "blockMath":
+			// a fórmula entra na busca como o LaTeX que a escreve
+			attrs, _ := n["attrs"].(map[string]any)
+			if latex, ok := attrs["latex"].(string); ok {
+				sb.WriteString(" " + latex + " ")
+			}
 		case "wikilink":
 			attrs, _ := n["attrs"].(map[string]any)
 			if title, ok := attrs["title"].(string); ok {

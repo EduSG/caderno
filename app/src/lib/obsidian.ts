@@ -101,8 +101,41 @@ markdown.use({
         return m ? { type: 'obsidian', raw: m[0], embed: m[1] === '!', inner: m[2] } : undefined;
       },
     },
+    {
+      // $$ em linhas próprias: fórmula em destaque
+      name: 'blockMath',
+      level: 'block',
+      start: (src) => src.match(/^ {0,3}\$\$/m)?.index,
+      tokenizer(src) {
+        const m = /^ {0,3}\$\$[ \t]*\n?([\s\S]+?)\n?[ \t]*\$\$[ \t]*(?:\n+|$)/.exec(src);
+        return m && m[1]!.trim() ? { type: 'blockMath', raw: m[0], latex: m[1]!.trim() } : undefined;
+      },
+    },
+    {
+      // $x^2$ como no LaTeX (sem espaço colado aos cifrões, para "R$ 10" ficar como texto) ou $$x^2$$ no meio da linha
+      name: 'inlineMath',
+      level: 'inline',
+      start: (src) => src.match(/\$/)?.index,
+      tokenizer(src) {
+        const m = /^\$\$([^$\n]+?)\$\$/.exec(src) ?? /^\$([^\s$](?:[^$\n]*?[^\s$\\])?)\$(?!\p{N})/u.exec(src);
+        return m ? { type: 'inlineMath', raw: m[0], latex: m[1]!.trim() } : undefined;
+      },
+    },
+    {
+      // ==marca-texto==
+      name: 'highlight',
+      level: 'inline',
+      start: (src) => src.match(/==/)?.index,
+      tokenizer(src) {
+        const m = /^==(?=\S)([\s\S]*?\S)==/.exec(src);
+        return m ? { type: 'highlight', raw: m[0], tokens: this.lexer.inlineTokens(m[1]!) } : undefined;
+      },
+    },
   ],
 });
+
+/** Tags HTML que o editor entende como marcas: <sup>2</sup>, <sub>n</sub>, <u>…</u>, <mark>…</mark>. */
+const HTML_MARKS: Record<string, string> = { sup: 'superscript', sub: 'subscript', u: 'underline', ins: 'underline', mark: 'highlight' };
 
 const textNode = (text: string, marks: Mark[]): Node[] => (text ? [{ type: 'text', text, ...(marks.length ? { marks } : {}) }] : []);
 
@@ -133,49 +166,64 @@ function obsidianLink(token: { embed: boolean; inner: string; raw: string }, mar
 }
 
 function inline(tokens: Token[] | undefined, marks: Mark[], ctx: Context): Node[] {
+  // marcas abertas por tags HTML soltas (<sup>…</sup>) valem até a tag que fecha
+  let open: Mark[] = [];
+  const out: Node[] = [];
+  for (const raw of tokens ?? []) {
+    const html = raw.type === 'html' ? /^<(\/?)(sup|sub|u|ins|mark)\s*>$/i.exec(raw.raw.trim()) : null;
+    const type = html ? HTML_MARKS[html[2]!.toLowerCase()]! : '';
+    if (html) open = html[1] ? open.filter((m) => m.type !== type) : [...open.filter((m) => m.type !== type), { type }];
+    else out.push(...inlineToken(raw, [...marks, ...open.filter((m) => !marks.some((n) => n.type === m.type))], ctx));
+  }
+  return out;
+}
+
+function inlineToken(raw: Token, marks: Mark[], ctx: Context): Node[] {
   const add = (mark: Mark) => (marks.some((m) => m.type === mark.type) ? marks : [...marks, mark]);
-  return (tokens ?? []).flatMap((raw): Node[] => {
-    const t = raw as any;
-    switch (t.type) {
-      case 'obsidian':
-        return obsidianLink(t, marks, ctx);
-      case 'strong':
-        return inline(t.tokens, add({ type: 'bold' }), ctx);
-      case 'em':
-        return inline(t.tokens, add({ type: 'italic' }), ctx);
-      case 'del':
-        return inline(t.tokens, add({ type: 'strike' }), ctx);
-      case 'codespan':
-        // no editor, código não combina com outras marcas
-        return textNode(t.text, [{ type: 'code' }]);
-      case 'br':
-        return [{ type: 'hardBreak' }];
-      case 'link': {
-        if (/^(https?:|mailto:)/i.test(t.href)) return inline(t.tokens, add({ type: 'link', attrs: { href: t.href } }), ctx);
-        const file = ctx.find(safeDecode(t.href.split('#')[0]), ctx.from);
-        const page = file ? ctx.pageIds.get(file) : undefined;
-        return page ? [{ type: 'wikilink', attrs: { id: page.id, title: page.title, label: t.text === page.title ? '' : t.text } }] : textNode(t.raw, marks);
-      }
-      case 'image': {
-        const file = ctx.find(safeDecode(t.href), ctx.from);
-        if (file && IMAGE.test(file.path)) {
-          ctx.hoisted.push({ kind: 'image', path: file.path, caption: t.text });
-          return [];
-        }
-        if (/^https?:/i.test(t.href)) return textNode(t.text || t.href, add({ type: 'link', attrs: { href: t.href } }));
-        ctx.warn(`${ctx.from}: imagem “${t.href}” não importada`);
-        return textNode(t.raw, marks);
-      }
-      case 'text':
-        if (t.tokens) return inline(t.tokens, marks, ctx);
-        for (const m of String(t.text).matchAll(TAG)) ctx.tags.add(m[2]!.toLowerCase());
-        return textNode(t.text, marks);
-      case 'checkbox':
-        return [];
-      default:
-        return textNode(t.type === 'escape' ? t.text : (t.raw ?? t.text ?? ''), marks);
+  const t = raw as any;
+  switch (t.type) {
+    case 'inlineMath':
+      return [{ type: 'inlineMath', attrs: { latex: t.latex } }];
+    case 'highlight':
+      return inline(t.tokens, add({ type: 'highlight' }), ctx);
+    case 'obsidian':
+      return obsidianLink(t, marks, ctx);
+    case 'strong':
+      return inline(t.tokens, add({ type: 'bold' }), ctx);
+    case 'em':
+      return inline(t.tokens, add({ type: 'italic' }), ctx);
+    case 'del':
+      return inline(t.tokens, add({ type: 'strike' }), ctx);
+    case 'codespan':
+      // no editor, código não combina com outras marcas
+      return textNode(t.text, [{ type: 'code' }]);
+    case 'br':
+      return [{ type: 'hardBreak' }];
+    case 'link': {
+      if (/^(https?:|mailto:)/i.test(t.href)) return inline(t.tokens, add({ type: 'link', attrs: { href: t.href } }), ctx);
+      const file = ctx.find(safeDecode(t.href.split('#')[0]), ctx.from);
+      const page = file ? ctx.pageIds.get(file) : undefined;
+      return page ? [{ type: 'wikilink', attrs: { id: page.id, title: page.title, label: t.text === page.title ? '' : t.text } }] : textNode(t.raw, marks);
     }
-  });
+    case 'image': {
+      const file = ctx.find(safeDecode(t.href), ctx.from);
+      if (file && IMAGE.test(file.path)) {
+        ctx.hoisted.push({ kind: 'image', path: file.path, caption: t.text });
+        return [];
+      }
+      if (/^https?:/i.test(t.href)) return textNode(t.text || t.href, add({ type: 'link', attrs: { href: t.href } }));
+      ctx.warn(`${ctx.from}: imagem “${t.href}” não importada`);
+      return textNode(t.raw, marks);
+    }
+    case 'text':
+      if (t.tokens) return inline(t.tokens, marks, ctx);
+      for (const m of String(t.text).matchAll(TAG)) ctx.tags.add(m[2]!.toLowerCase());
+      return textNode(t.text, marks);
+    case 'checkbox':
+      return [];
+    default:
+      return textNode(t.type === 'escape' ? t.text : (t.raw ?? t.text ?? ''), marks);
+  }
 }
 
 function safeDecode(s: string) {
@@ -246,6 +294,8 @@ function blocks(tokens: Token[], ctx: Context): Node[] {
         return [codeBlock(t.text, (t.lang ?? '').split(/\s/)[0])];
       case 'hr':
         return [{ type: 'horizontalRule' }];
+      case 'blockMath':
+        return [{ type: 'blockMath', attrs: { latex: t.latex } }];
       case 'blockquote': {
         const content = blocks(t.tokens, ctx);
         // callout: "> [!nota] Título" vira o título em negrito

@@ -93,9 +93,15 @@ func (w mdWriter) inline(nodes []mdNode) string {
 				core = codeSpan(core)
 			} else {
 				core = escapeText(core)
-				for _, m := range []struct{ mark, token string }{{"italic", "*"}, {"bold", "**"}, {"strike", "~~"}} {
+				for _, m := range []struct{ mark, token string }{{"italic", "*"}, {"bold", "**"}, {"strike", "~~"}, {"highlight", "=="}} {
 					if slices.Contains(r.marks, m.mark) {
 						core = m.token + core + m.token
+					}
+				}
+				// sem sintaxe própria no Markdown: HTML, que o Obsidian e o GitHub entendem
+				for _, m := range []struct{ mark, tag string }{{"underline", "u"}, {"superscript", "sup"}, {"subscript", "sub"}} {
+					if slices.Contains(r.marks, m.mark) {
+						core = "<" + m.tag + ">" + core + "</" + m.tag + ">"
 					}
 				}
 			}
@@ -126,6 +132,11 @@ func (w mdWriter) inline(nodes []mdNode) string {
 		case "hardBreak":
 			flush()
 			out.WriteString("\n")
+		case "inlineMath":
+			flush()
+			if latex := strings.TrimSpace(attr(n.Attrs, "latex")); latex != "" {
+				out.WriteString("$" + latex + "$")
+			}
 		case "wikilink":
 			flush()
 			title, label := attr(n.Attrs, "title"), attr(n.Attrs, "label")
@@ -197,6 +208,11 @@ func (w mdWriter) block(n mdNode) string {
 		return indent(w.blocks(n.Content, "\n\n"), "> ", "> ")
 	case "horizontalRule":
 		return "---"
+	case "blockMath":
+		if latex := strings.TrimSpace(attr(n.Attrs, "latex")); latex != "" {
+			return "$$\n" + latex + "\n$$"
+		}
+		return ""
 	case "bulletList", "orderedList", "taskList":
 		start := 1
 		if v, ok := n.Attrs["start"].(float64); ok {

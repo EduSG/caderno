@@ -140,6 +140,36 @@
 .bubble .b { font-weight: 600; }
 .bubble .i { font-style: italic; }
 .bubble .m { font-family: var(--mono); }
+.bubble .u { text-decoration: underline; text-underline-offset: 2px; }
+.bubble .s { text-decoration: line-through; }
+.bubble .hl { background: var(--mark-bg); color: var(--text); }
+.bubble .hl:hover, .bubble .hl.on { background: color-mix(in srgb, var(--mark-bg) 70%, var(--line-strong)); }
+
+/* ---------- marca-texto, potências e fórmulas ---------- */
+:root { --mark-bg: color-mix(in srgb, #f5c400 30%, transparent); }
+:root[data-scheme='light'] { --mark-bg: color-mix(in srgb, #ffd400 45%, transparent); }
+.prose mark { background: var(--mark-bg); color: inherit; border-radius: 2px; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.prose sup, .prose sub { font-size: 0.75em; line-height: 0; }
+.prose [data-type='inline-math'] { padding: 0 2px; border-radius: 3px; }
+.prose [data-type='block-math'] { margin: 0.4em 0 0.8em; padding: 6px 4px; overflow-x: auto; overflow-y: hidden; border-radius: var(--radius); text-align: center; }
+.prose .katex { font-size: 1.08em; }
+.prose .tiptap-mathematics-render--editable { cursor: pointer; }
+.prose .tiptap-mathematics-render--editable:hover { background: var(--accent-soft); }
+.prose .ProseMirror-selectednode[data-type$='-math'], .prose [data-type$='-math'].ProseMirror-selectednode { background: var(--accent-soft); outline: 1px solid var(--accent-line); }
+.prose .inline-math-error, .prose .block-math-error { font: 0.87em var(--mono); color: var(--danger); }
+
+.math-dialog { width: min(680px, calc(100vw - 24px)); }
+.math-palette { display: grid; gap: 6px; max-height: 260px; margin-bottom: 10px; overflow-y: auto; }
+.math-palette h5 { margin: 0 0 3px; font-size: 11px; font-weight: 500; color: var(--faint); }
+.math-palette [role='group'] { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.math-palette [role='group'] h5 { flex-basis: 100%; }
+.math-palette button { min-width: 30px; height: 28px; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; white-space: nowrap; }
+.math-palette button:hover { background: var(--raised); border-color: var(--line-strong); }
+.math-input { width: 100%; white-space: pre-wrap; }
+.math-preview { display: grid; place-items: center; min-height: 64px; margin: 8px 0; padding: 10px; overflow-x: auto; border: 1px dashed var(--line-strong); border-radius: var(--radius); font-size: 17px; }
+.math-preview.bad { font: 12px var(--mono); color: var(--danger); place-items: start; }
+.math-dialog footer { align-items: center; }
+.math-dialog footer .check { font-size: 12px; color: var(--muted); }
 .bubble .sep { width: 1px; height: 16px; background: var(--line-strong); margin: 0 3px; }
 
 /* ---------- desenho ---------- */
