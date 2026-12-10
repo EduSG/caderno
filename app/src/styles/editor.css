@@ -244,3 +244,14 @@
 .subpage-row:hover .subpage-delete, .backlinks .subpage-delete:focus-visible { opacity: 1; }
 .backlinks .subpage-delete:hover { color: var(--text); }
 @media (hover: none) { .backlinks .subpage-delete { opacity: 1; } }
+
+/* barra de formatação do texto em edição, logo abaixo do cabeçalho da página */
+.format-bar-slot:empty { display: none; }
+.format-bar-slot { border-bottom: 1px solid var(--line); background: var(--bg); }
+.format-bar { display: flex; align-items: center; gap: 2px; min-height: 40px; padding: 4px 12px; overflow-x: auto; scrollbar-width: thin; }
+.format-bar button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 5px; height: 30px; min-width: 32px; padding: 0 7px; border-radius: var(--radius); color: var(--muted); }
+.format-bar button:hover:not(:disabled) { background: var(--raised); color: var(--text); }
+.format-bar button.on { background: var(--accent-soft); color: var(--text); }
+.format-bar button:disabled { opacity: 0.35; cursor: default; }
+.format-bar button.label { font-size: 12px; font-weight: 500; }
+.format-bar .sep { flex: none; width: 1px; height: 18px; margin: 0 5px; background: var(--line-strong); }

@@ -68,6 +68,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
   const toolbar = useRef<HTMLElement>(null);
   const options = useRef<HTMLDetailsElement>(null);
   const [insertTarget, setInsertTarget] = useState<HTMLDivElement | null>(null);
+  const [formatBar, setFormatBar] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const element = scroll.current!;
     const key = readingKey();
@@ -210,6 +211,7 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
     openPage: (id) => navigate(`/p/${id}`),
     createPage: (title) => createPage({ title, topicId: draftRef.current.topicId, sourceId: draftRef.current.sourceId }),
     makeCard: (front, back, images) => setCard({ front, back, images }),
+    formatBar,
   };
 
   const running = useSessions().data?.find((s) => s.endedAt === null);
@@ -283,6 +285,8 @@ function PageEditor({ page, backlinks, live, reload }: { page: Page; backlinks: 
           </div>
         </details>
       </header>
+
+      <div className="format-bar-slot" ref={setFormatBar} />
 
       {saveState === 'conflict' && (
         <div className="banner">

@@ -9,6 +9,7 @@ import type { PageMeta } from '../api/types';
 import { untitled } from '../lib/format';
 import type { EditorActions } from './context';
 import { textExtensions } from './extensions';
+import { FormatBar } from './FormatBar';
 import { MathDialog } from './MathDialog';
 import { suggestionMenu, type MenuItem } from './suggest';
 
@@ -178,6 +179,22 @@ export function TextBlock(props: { blockId: string; doc: unknown; actions: Mutab
     if (props.autoFocus) editor?.commands.focus('end');
   }, [editor, props.autoFocus]);
 
+  // a barra de formatação fica no alto da página enquanto este bloco está com o cursor
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!editor) return;
+    const on = () => setFocused(true);
+    const off = () => setFocused(false);
+    if (editor.isFocused) on();
+    editor.on('focus', on);
+    editor.on('blur', off);
+    return () => {
+      editor.off('focus', on);
+      editor.off('blur', off);
+    };
+  }, [editor]);
+  const formatBar = props.actions.current.formatBar;
+
   if (!editor) return null;
   const mark = (label: string, name: string, title: string, run: () => void, cls = '') => (
     <button className={`${cls} ${editor.isActive(name) ? 'on' : ''}`} title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={run}>
@@ -208,6 +225,7 @@ export function TextBlock(props: { blockId: string; doc: unknown; actions: Mutab
           Lacuna
         </button>
       </BubbleMenu>
+      {focused && editor.isEditable && formatBar && createPortal(<FormatBar editor={editor} onMath={(block) => openMath(editor, block)} />, formatBar)}
       <EditorContent editor={editor} />
       {math &&
         createPortal(
